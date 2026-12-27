@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1080, initial-scale=1.0" />
-  <title>2026 AI眼镜年度影像报告</title>
+  <title>2026 年度影像报告</title>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
   <script src="assets/config.example.js"></script>
   <script src="assets/quark_data.js"></script>
@@ -400,8 +400,11 @@
 
 <script>
 (function () {
-  const D = window.QUARK_DATA;
+  const D = window.REPORT_DATA || window.QUARK_DATA;
   const ov = D.overview, sz = D.seasons, cal = D.calendar, tm = D.time, mo = D.moments, hw = D.hardware, cl = D.colors;
+  const deviceLabel = (D.meta && D.meta.device_label) || "年度影像";
+  const isGlasses = (hw.roll_count || 0) + (hw.pitch_count || 0) > 0;
+  const topVidMb = (hw.top_videos && hw.top_videos[0]) ? `${hw.top_videos[0].mb} MB` : "0 MB";
   const topP = [...tm.periods_6].sort((a, b) => b.count - a.count)[0];
 
   function footHtml(idx, accent) {
@@ -410,7 +413,7 @@
     const noStyle = accent ? `style="color:${accent}"` : "";
     return `<div class="foot">
       <div class="prog-track"><div class="prog-bar" style="${barStyle}"></div></div>
-      <div class="foot-row"><span>AI眼镜 · 2026年度影像</span><span class="pg-no" ${noStyle}>0${idx + 1} / 07</span></div>
+      <div class="foot-row"><span>${deviceLabel} · ${D.year || 2026}年度报告</span><span class="pg-no" ${noStyle}>0${idx + 1} / 07</span></div>
     </div>`;
   }
 
@@ -611,11 +614,17 @@
   // S06 色彩与硬件
   const hueStrip = cl.hues.map(h => `<div class="hue-seg" style="width:${h.pct}%;background:${h.hex}"></div>`).join("");
   const palChips = cl.palette.map(c => `<div class="pal-chip s6-chip" style="background:${c}"></div>`).join("");
+  const hwTitle = isGlasses ? "AI 眼镜专属「第一视角」彩蛋" : "年度拍摄亮点彩蛋";
+  const hwCards = isGlasses
+    ? `<div class="card hw-box s6-hw"><div class="v">${hw.roll_count}</div><div class="k">横滚防抖 (_roll)</div></div>
+      <div class="card hw-box s6-hw"><div class="v">${hw.pitch_count}</div><div class="k">俯仰矫正 (_pitch)</div></div>`
+    : `<div class="card hw-box s6-hw"><div class="v">${cal.top_5_days && cal.top_5_days[0] ? cal.top_5_days[0].count : 0}</div><div class="k">单日最高定格</div></div>
+      <div class="card hw-box s6-hw"><div class="v">${ov.active_days}</div><div class="k">活跃拍摄天数</div></div>`;
   document.getElementById("s06").innerHTML = `<div class="inner">
     <div class="page-head">
       <div class="eyebrow">SPECTRUM & OPTICS · 色彩与视角</div>
       <div class="p-title s6-t">你的2026<br/><span class="hl">镜头色卡</span></div>
-      <div class="p-sub">抽样 <b>${cl.samples}</b> 张纯净眼镜照片提取的真实主色光谱</div>
+      <div class="p-sub">抽样 <b>${cl.samples}</b> 张${deviceLabel}照片提取的真实主色光谱</div>
     </div>
     <div class="card color-card s6-color">
       <div class="hue-strip s6-strip">${hueStrip}</div>
@@ -623,17 +632,16 @@
         <div class="hue-dot s6-dot" style="background:${cl.top_hue.hex}"></div>
         <div>
           <div style="font-size:44px;font-weight:800;color:var(--ink)">年度主色相 · ${cl.top_hue.name}</div>
-          <div style="font-size:30px;color:var(--muted);margin-top:6px">占比 ${cl.top_hue.pct}% · 与下午 15:00 暖光呼应</div>
+          <div style="font-size:30px;color:var(--muted);margin-top:6px">占比 ${cl.top_hue.pct}% · 与${topP.key} ${String(tm.peak_hour).padStart(2,"0")}:00 光线呼应</div>
         </div>
       </div>
       <div class="pal-row">${palChips}</div>
     </div>
-    <div class="hw-title">AI 眼镜专属「第一视角」彩蛋</div>
+    <div class="hw-title">${hwTitle}</div>
     <div class="hw-grid">
-      <div class="card hw-box s6-hw"><div class="v">${hw.roll_count}</div><div class="k">横滚防抖 (_roll)</div></div>
-      <div class="card hw-box s6-hw"><div class="v">${hw.pitch_count}</div><div class="k">俯仰矫正 (_pitch)</div></div>
+      ${hwCards}
       <div class="card hw-box s6-hw"><div class="v">${hw.max_burst_count}</div><div class="k">单分钟最高连拍</div></div>
-      <div class="card hw-box s6-hw"><div class="v">${hw.top_videos[0].mb} MB</div><div class="k">最大单条视频</div></div>
+      <div class="card hw-box s6-hw"><div class="v">${topVidMb}</div><div class="k">最大单条视频</div></div>
     </div>
     ${footHtml(5)}
   </div>`;
@@ -645,23 +653,23 @@
       <div class="p-title s7-t">你的2026<br/><span class="hl" style="color:#E3623B">影像人格</span></div>
     </div>
     <div class="poster-card s7-poster">
-      <div class="p-badge">AI GLASSES · 2026</div>
+      <div class="p-badge">${deviceLabel} · ${D.year || 2026}</div>
       <div class="p-name">午后暖光<br/>生活导演</div>
       <div class="tags">
         <div class="tag s7-tag">#${tm.peak_hour}点黄金快门</div>
         <div class="tag s7-tag">#${cl.top_hue.name}色调控</div>
         <div class="tag s7-tag">#${cal.peak_month.month.slice(5)}月爆拍狂人</div>
-        <div class="tag s7-tag">#第一视角记录者</div>
+        <div class="tag s7-tag">#${isGlasses ? "第一视角记录者" : "光影收藏家"}</div>
       </div>
     </div>
     <div class="p-stats">
       <div class="card ps s7-ps"><div class="v num">${ov.photos.toLocaleString()}</div><div class="k">年度定格照片</div></div>
-      <div class="card ps s7-ps"><div class="v num">${ov.videos.toLocaleString()}</div><div class="k">第一视角视频</div></div>
+      <div class="card ps s7-ps"><div class="v num">${ov.videos.toLocaleString()}</div><div class="k">记录视频片段</div></div>
       <div class="card ps s7-ps"><div class="v num">${ov.active_days} 天</div><div class="k">陪伴记录天数</div></div>
       <div class="card ps s7-ps"><div class="v num">${ov.total_gb} GB</div><div class="k">累计影像体积</div></div>
     </div>
     <div class="p-quote s7-q">
-      你偏爱下午 <b>${topP.range.replace("–",":00–")}:00</b> 的柔和日光，用眼镜记下了 <b>${(ov.photos + ov.videos).toLocaleString()}</b> 个不可复制的第一视角瞬间。
+      你偏爱${topP.key} <b>${topP.range.replace("–",":00–")}:00</b> 的柔和日光，用镜头记下了 <b>${(ov.photos + ov.videos).toLocaleString()}</b> 个不可复制的瞬间。
     </div>
     ${footHtml(6, "#E3623B")}
   </div>`;

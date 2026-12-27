@@ -12,7 +12,7 @@ TEMPLATE = r"""<!DOCTYPE html>
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>你的眼镜不是你的眼睛 · 2026 夸克AI眼镜年度报告</title>
+<title>2026 年度影像报告</title>
 <style>
   :root {
     --brand: #3B5BFF;        /* 千问标志蓝 · 改这里一键换全篇主色 */
@@ -556,7 +556,7 @@ function foot(idx, tip = "上滑继续") {
   const pct = ((idx + 1) / TOTAL_PAGES) * 100;
   return `<div class="pg-foot">
     <div class="progress-track"><div class="progress-bar" style="width:${pct}%"></div></div>
-    <div class="foot-row"><span>夸克AI眼镜 · 2026年度影像</span><span class="pg-no">${String(idx+1).padStart(2,"0")} / 0${TOTAL_PAGES} · ${tip}</span></div>
+    <div class="foot-row"><span>${(D.meta && D.meta.device_label) || "年度影像"} · ${D.year || 2026}年度报告</span><span class="pg-no">${String(idx+1).padStart(2,"0")} / 0${TOTAL_PAGES} · ${tip}</span></div>
   </div>`;
 }
 
@@ -826,7 +826,7 @@ slidesRoot.appendChild(el(`
     <div class="page-head">
       <div class="eyebrow">SPECTRUM & OPTICS · 色彩与视角</div>
       <div class="p-title">你的2026<br/><span class="hl">镜头色卡</span></div>
-      <div class="p-sub">抽样 <b>${cl.samples}</b> 张纯净眼镜照片提取的真实主色光谱</div>
+      <div class="p-sub">抽样 <b>${cl.samples}</b> 张${(D.meta && D.meta.device_label) || "年度影像"}照片提取的真实主色光谱</div>
     </div>
     <div class="card color-card">
       <div class="hue-strip">${hueStrip}</div>
@@ -834,17 +834,20 @@ slidesRoot.appendChild(el(`
         <div class="hue-dot" style="background:${cl.top_hue.hex}"></div>
         <div>
           <div style="font-size:4.1cqi;font-weight:800;color:var(--ink)">年度主色相 · ${cl.top_hue.name}</div>
-          <div style="font-size:2.9cqi;color:var(--muted);margin-top:.5cqi">占比 ${cl.top_hue.pct}% · 与下午 15:00 暖光呼应</div>
+          <div style="font-size:2.9cqi;color:var(--muted);margin-top:.5cqi">占比 ${cl.top_hue.pct}% · 与${topP.key} ${String(tm.peak_hour).padStart(2,"0")}:00 光线呼应</div>
         </div>
       </div>
       <div class="pal-row">${palChips}</div>
     </div>
-    <div class="hw-title">AI 眼镜专属「第一视角」彩蛋</div>
+    <div class="hw-title">${((hw.roll_count || 0) + (hw.pitch_count || 0) > 0) ? "AI 眼镜专属「第一视角」彩蛋" : "年度拍摄亮点彩蛋"}</div>
     <div class="hw-grid">
-      <div class="card hw-box"><div class="v">${hw.roll_count}</div><div class="k">横滚防抖 (_roll)</div></div>
-      <div class="card hw-box"><div class="v">${hw.pitch_count}</div><div class="k">俯仰矫正 (_pitch)</div></div>
+      ${((hw.roll_count || 0) + (hw.pitch_count || 0) > 0)
+        ? `<div class="card hw-box"><div class="v">${hw.roll_count}</div><div class="k">横滚防抖 (_roll)</div></div>
+      <div class="card hw-box"><div class="v">${hw.pitch_count}</div><div class="k">俯仰矫正 (_pitch)</div></div>`
+        : `<div class="card hw-box"><div class="v">${cal.top_5_days && cal.top_5_days[0] ? cal.top_5_days[0].count : 0}</div><div class="k">单日最高定格</div></div>
+      <div class="card hw-box"><div class="v">${ov.active_days}</div><div class="k">活跃拍摄天数</div></div>`}
       <div class="card hw-box"><div class="v">${hw.max_burst_count}</div><div class="k">单分钟最高连拍</div></div>
-      <div class="card hw-box"><div class="v">${hw.top_videos[0].mb} MB</div><div class="k">最大单条视频</div></div>
+      <div class="card hw-box"><div class="v">${(hw.top_videos && hw.top_videos[0]) ? hw.top_videos[0].mb : 0} MB</div><div class="k">最大单条视频</div></div>
     </div>
     <div class="scene-slot">
       ${D.scenes ? "已接入离线 AI 场景分类" : "预留槽位：后续如跑本机离线 AI 场景打标，只需回填 <b>report_data.json</b> 的 <code>scenes</code> 字段即可自动升级。"}
@@ -897,23 +900,23 @@ slidesRoot.appendChild(el(`
       <div class="p-title">你的2026<br/><span class="hl" style="color:${pTheme.accent}">影像人格</span></div>
     </div>
     <div class="poster-card">
-      <div class="persona-badge">QUARK AI GLASSES · 2026</div>
+      <div class="persona-badge">${(D.meta && D.meta.device_label) || "年度影像"} · ${D.year || 2026}</div>
       <div class="persona-name">${pTheme.name}</div>
       <div class="tags-wrap">
         <div class="tag-chip">#${tm.peak_hour}点黄金快门</div>
         <div class="tag-chip">#${cl.top_hue.name}色调控</div>
         <div class="tag-chip">#${cal.peak_month.month.slice(5)}月爆拍狂人</div>
-        <div class="tag-chip">#第一视角记录者</div>
+        <div class="tag-chip">#${((hw.roll_count || 0) + (hw.pitch_count || 0) > 0) ? "第一视角记录者" : "光影收藏家"}</div>
       </div>
     </div>
     <div class="poster-stats">
       <div class="card ps-item"><div class="v num">${ov.photos.toLocaleString()}</div><div class="k">年度定格照片</div></div>
-      <div class="card ps-item"><div class="v num">${ov.videos.toLocaleString()}</div><div class="k">第一视角视频</div></div>
+      <div class="card ps-item"><div class="v num">${ov.videos.toLocaleString()}</div><div class="k">记录视频片段</div></div>
       <div class="card ps-item"><div class="v num">${ov.active_days} 天</div><div class="k">陪伴记录天数</div></div>
       <div class="card ps-item"><div class="v num">${ov.total_gb} GB</div><div class="k">累计影像体积</div></div>
     </div>
     <div class="poster-quote">
-      你偏爱下午 <b>${topP.range.replace("–", ":00–")}:00</b> 的柔和日光，用眼镜记下了 <b>${(ov.photos + ov.videos).toLocaleString()}</b> 个不可复制的第一视角瞬间。<br/>
+      你偏爱${topP.key} <b>${topP.range.replace("–", ":00–")}:00</b> 的柔和日光，用镜头记下了 <b>${(ov.photos + ov.videos).toLocaleString()}</b> 个不可复制的瞬间。<br/>
       2027，继续把目光交给值得留住的风景。
     </div>
     ${foot(6, "可直接截图分享")}

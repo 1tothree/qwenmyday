@@ -1,7 +1,7 @@
 ---
 name: queen-my-day
-version: 2.0.0
-description: 双模式 AI 眼镜年度影像 Skill：① 原版「我的一天」照片快剪（2:3 竖屏 30s 单日时间轴混剪）；② 新版「年度数据报告」（纯本地全量统计 → 统一主题色 7 页离线 H5 + 9:16 HyperFrames 动效数据视频，含手写描边封面片头与 BGM 断句渐弱对齐）。当用户提到「年度回顾」「一年高光」「年度数据报告」「照片剪成视频」「夸克眼镜照片做视频」「year recap」「annual report」时使用。
+version: 2.1.0
+description: 双模式全设备（手机 / 相机 / AI 眼镜）年度影像 Skill：① 原版「我的一天」照片快剪（2:3 竖屏 30s 单日时间轴混剪，默认 `--device-mode any`）；② 新版「年度数据报告」（纯本地全量统计，三级时间解析 EXIF→文件名→mtime → 统一主题色 7 页离线 H5 + 9:16/2:3 HyperFrames 动效数据视频，含手写描边封面片头与 BGM 断句渐弱对齐）。当用户提到「年度回顾」「一年高光」「年度数据报告」「照片剪成视频」「手机/相机/眼镜照片做视频」「year recap」「annual report」时使用。
 metadata:
   openclaw:
     emoji: "🎞️"
@@ -9,7 +9,7 @@ metadata:
       bins: ["node"]
 ---
 
-# Queen My Day 年度高光回顾（v2.0 双模式）
+# Queen My Day 年度高光回顾（v2.1 · 全设备通用双模式）
 
 支持两种互补工作流，开工前先确认用户要哪一种：
 

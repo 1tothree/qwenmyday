@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
-"""Scan a local AI Glasses media folder and export anonymized report stats.
+"""Scan a local media folder (phone, camera, or AI glasses) and export anonymized report stats.
 
 Read-only: skips .trashed-* and soft-duplicate "(1)" files without touching originals.
-Outputs JSON (and optional JS `window.QUARK_DATA = ...;`) for H5 & HyperFrames templates.
+Timestamp priority: EXIF DateTimeOriginal/DateTime -> filename regex -> file mtime.
+Outputs JSON (and optional JS `window.QUARK_DATA = window.REPORT_DATA = ...;`) for H5 & HyperFrames templates.
 """
 import argparse
 import colorsys
@@ -13,6 +14,13 @@ from datetime import datetime
 from pathlib import Path
 
 from PIL import Image
+
+try:
+    import pillow_heif  # Optional: enables .heic decoding for iPhone photos
+
+    pillow_heif.register_heif_opener()
+except Exception:
+    pass
 
 IMG_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".heic"}
 VID_EXTS = {".mp4", ".mov"}
@@ -134,7 +142,46 @@ def extract_colors(photo_paths, max_samples=220):
     }
 
 
-def build_data(src_dir: Path, year: int, max_samples: int, include_source_path: bool = False):
+def parse_exif_dt(raw: str):
+    if not raw or not isinstance(raw, str):
+        return None
+    raw = raw.strip().split("\x00")[0].strip()
+    for fmt in ("%Y:%m:%d %H:%M:%S", "%Y-%m-%d %H:%M:%S", "%Y:%m:%d %H:%M"):
+        try:
+            return datetime.strptime(raw[:19], fmt)
+        except ValueError:
+            continue
+    return None
+
+
+def read_exif_meta(path: Path):
+    """Best-effort read EXIF capture time & camera model without extra dependencies."""
+    dt = None
+    model = ""
+    try:
+        with Image.open(path) as im:
+            exif = im.getexif()
+            if not exif:
+                return None, ""
+            exif_ifd = exif.get_ifd(0x8769) if hasattr(exif, "get_ifd") else {}
+            raw_dt = (
+                exif_ifd.get(36867)  # DateTimeOriginal
+                or exif_ifd.get(36868)  # DateTimeDigitized
+                or exif.get(306)  # DateTime
+            )
+            dt = parse_exif_dt(raw_dt)
+            make = str(exif.get(271) or "").strip().strip("\x00")
+            mdl = str(exif.get(272) or "").strip().strip("\x00")
+            if mdl and make and make.lower() not in mdl.lower():
+                model = f"{make} {mdl}".strip()
+            else:
+                model = mdl or make
+    except Exception:
+        return None, ""
+    return dt, model
+
+
+def build_data(src_dir: Path, year: int, max_samples: int, include_source_path: bool = False, device_label: str = ""):
     all_files = [p for p in src_dir.rglob("*") if p.is_file()]
     media_raw = [p for p in all_files if p.suffix.lower() in (IMG_EXTS | VID_EXTS)]
     media_raw.sort(
@@ -146,14 +193,16 @@ def build_data(src_dir: Path, year: int, max_samples: int, include_source_path: 
     )
 
     trashed_cnt = dup_cnt = 0
+    dt_source_counts = Counter()
+    model_counts = Counter()
     seen_keys = set()
     clean = []
     for p in media_raw:
         if p.name.startswith(".trashed-"):
             trashed_cnt += 1
             continue
-        dt = parse_dt(p.name)
         ext = p.suffix.lower()
+        is_vid = ext in VID_EXTS
         size = p.stat().st_size
         norm_stem = RE_DUP_PAREN.sub("", p.stem).lower()
         key = (ext, norm_stem, size)
@@ -161,13 +210,27 @@ def build_data(src_dir: Path, year: int, max_samples: int, include_source_path: 
             dup_cnt += 1
             continue
         seen_keys.add(key)
+        exif_dt, exif_model = (None, "") if is_vid else read_exif_meta(p)
+        if exif_model:
+            model_counts[exif_model] += 1
+        if exif_dt is not None:
+            dt, dt_src = exif_dt, "exif"
+        else:
+            fn_dt = parse_dt(p.name)
+            if fn_dt is not None:
+                dt, dt_src = fn_dt, "filename"
+            else:
+                dt, dt_src = datetime.fromtimestamp(p.stat().st_mtime), "mtime"
+        dt_source_counts[dt_src] += 1
         clean.append({
             "path": p,
             "name": p.name,
             "ext": ext,
-            "is_vid": ext in VID_EXTS,
+            "is_vid": is_vid,
             "size": size,
             "dt": dt,
+            "dt_src": dt_src,
+            "model": exif_model,
         })
 
     photos = [x for x in clean if not x["is_vid"]]
@@ -237,6 +300,9 @@ def build_data(src_dir: Path, year: int, max_samples: int, include_source_path: 
 
     roll_cnt = sum(1 for x in clean if "_roll" in x["name"].lower())
     pitch_cnt = sum(1 for x in clean if "_pitch" in x["name"].lower())
+    hw_mode = "glasses" if (roll_cnt + pitch_cnt) > 0 else "generic"
+    top_models = [{"name": m, "count": c} for m, c in model_counts.most_common(5)]
+    resolved_label = (device_label or "").strip() or (top_models[0]["name"] if top_models else "年度影像")
     minute_counts = Counter(x["dt"].strftime("%Y-%m-%d %H:%M") for x in dated_photos)
     burst_min, burst_cnt = minute_counts.most_common(1)[0] if minute_counts else ("", 0)
     top_vids = sorted(videos, key=lambda x: x["size"], reverse=True)[:3]
@@ -247,6 +313,12 @@ def build_data(src_dir: Path, year: int, max_samples: int, include_source_path: 
         "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "year": year,
         "source_dir": str(src_dir) if include_source_path else "<LOCAL_MEDIA_DIR>",
+        "meta": {
+            "device_label": resolved_label,
+            "hw_mode": hw_mode,
+            "dt_sources": dict(dt_source_counts),
+            "top_models": top_models,
+        },
         "dedup": {
             "raw_media": len(media_raw),
             "trashed_skipped": trashed_cnt,
@@ -290,11 +362,13 @@ def build_data(src_dir: Path, year: int, max_samples: int, include_source_path: 
             "festivals": festival_list,
         },
         "hardware": {
+            "mode": hw_mode,
             "roll_count": roll_cnt,
             "pitch_count": pitch_cnt,
             "max_burst_minute": burst_min,
             "max_burst_count": burst_cnt,
             "top_videos": [{"name": v["name"], "mb": round(v["size"] / (1024 ** 2), 1)} for v in top_vids],
+            "top_models": top_models,
         },
         "colors": colors,
         "scenes": None,  # Reserved slot for optional offline AI scene tagging
@@ -302,12 +376,13 @@ def build_data(src_dir: Path, year: int, max_samples: int, include_source_path: 
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Build annual report stats JSON/JS from local AI glasses media.")
-    ap.add_argument("--src", required=True, help="Local media folder containing AI glasses photos/videos.")
+    ap = argparse.ArgumentParser(description="Build annual report stats JSON/JS from any local photo/video folder (phone, camera, AI glasses).")
+    ap.add_argument("--src", required=True, help="Local media folder containing photos/videos from any device.")
     ap.add_argument("--out-json", required=True, help="Output JSON path.")
-    ap.add_argument("--out-js", default="", help="Optional output JS path (writes window.QUARK_DATA).")
+    ap.add_argument("--out-js", default="", help="Optional output JS path (writes window.QUARK_DATA and window.REPORT_DATA).")
     ap.add_argument("--year", type=int, default=datetime.now().year, help="Report year (e.g. 2026).")
     ap.add_argument("--samples", type=int, default=220, help="Max photos to sample for color palette.")
+    ap.add_argument("--device-label", default="", help="Optional display label (defaults to top EXIF model or '年度影像').")
     ap.add_argument("--include-source-path", action="store_true", help="Write raw source_dir into JSON.")
     args = ap.parse_args()
 
@@ -315,7 +390,7 @@ def main():
     if not src.exists():
         raise SystemExit(f"Source directory not found: {src}")
 
-    data = build_data(src, args.year, args.samples, args.include_source_path)
+    data = build_data(src, args.year, args.samples, args.include_source_path, args.device_label)
     out_json = Path(args.out_json)
     out_json.parent.mkdir(parents=True, exist_ok=True)
     payload = json.dumps(data, ensure_ascii=False, indent=2)
@@ -324,15 +399,22 @@ def main():
     if args.out_js:
         out_js = Path(args.out_js)
         out_js.parent.mkdir(parents=True, exist_ok=True)
-        out_js.write_text(f"window.QUARK_DATA = {payload};\n", encoding="utf-8")
+        out_js.write_text(
+            f"window.QUARK_DATA = {payload};\nwindow.REPORT_DATA = window.QUARK_DATA;\n",
+            encoding="utf-8",
+        )
 
     ov = data["overview"]
+    meta = data["meta"]
     print(f"OK: {out_json}")
     print(
         f"CLEAN={data['dedup']['clean_total']} (photos={ov['photos']}, videos={ov['videos']}, "
         f"size={ov['total_gb']}GB, active_days={ov['active_days']})"
     )
-    print(f"SEASONS={data['seasons']['ratios']} PEAK_HOUR={data['time']['peak_hour']}:00")
+    print(
+        f"DEVICE={meta['device_label']} MODE={meta['hw_mode']} DT_SOURCES={meta['dt_sources']} "
+        f"SEASONS={data['seasons']['ratios']} PEAK_HOUR={data['time']['peak_hour']}:00"
+    )
 
 
 if __name__ == "__main__":

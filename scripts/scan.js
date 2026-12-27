@@ -117,7 +117,7 @@ function resolutionKey(width, height) {
 
 function classifyDevice(meta, width, height, options) {
   const opts = options || {};
-  const mode = opts.deviceMode || 'quark';
+  const mode = opts.deviceMode || 'any';
   const whitelist = new Set(opts.deviceRes || DEFAULT_QUARK_RES);
   const make = String(meta.make || '').trim();
   const model = String(meta.model || '').trim();

@@ -1,6 +1,6 @@
 # Annual Report Mode（9:16 / 2:3 数据报告视频 + 7 页离线 H5）
 
-`annual-report/` 是 `qwen-my-day` v2.0 新增的第二条独立管线，用于把**纯本地**智能眼镜照片/视频文件夹统计为：
+`annual-report/` 是 `qwen-my-day` 的第二条独立管线，支持**手机、相机、AI 眼镜等任意设备**的纯本地照片/视频文件夹（自动三级时间解析：EXIF `DateTimeOriginal` → 文件名正则 → 文件 `mtime`；未传 `--device-label` 时自动读取主 EXIF 机型或回退「年度影像」），一键统计为：
 
 1. **7 页离线 H5 年度报告**（统一主题色 × 杂志白，`1125×2436` 竖屏滑屏）
 2. **HyperFrames 动效视频**（`30fps`，含手写描边封面片头 + 动态人格色 + BGM 断句渐弱对齐）：
@@ -23,7 +23,7 @@
 
 ```bash
 python annual-report/scripts/build_report_data.py \
-  --src "<你的纯本地眼镜照片视频目录>" \
+  --src "<你的纯本地照片视频目录（手机/相机/眼镜通用）>" \
   --out-json annual-report/work/report_data.json \
   --out-js annual-report/work/assets/quark_data.js \
   --year 2026

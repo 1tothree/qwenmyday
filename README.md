@@ -1,11 +1,11 @@
 ![我的一天 · 照片快剪技能](assets/banner-sticker.png)
 
-# 我的一天 · AI 眼镜年度影像技能（v2.0 双模式）
+# 我的一天 · 全设备年度影像技能（v2.1 · 手机 / 相机 / AI 眼镜通用）
 
 现已支持两条独立管线，按需选用：
 
 - **模式 A · 照片快剪（原版 `my-day`）**：从相册挑高分照片，按一天时间轴（06:00–24:00）用 Node.js + FFmpeg 剪成 `1080×1620`（2:3）竖屏混剪短片。
-- **模式 B · 年度数据报告（新版 `annual-report`）**：全量统计纯本地眼镜照片/视频，一键生成**统一主题色 7 页离线 H5** 与 **`1080×1920`（9:16）HyperFrames 动效数据视频**（含手写描边封面片头、动态人格色与 BGM RMS 断句渐弱对齐）。详见 [annual-report/README.md](annual-report/README.md)。
+- **模式 B · 年度数据报告（新版 `annual-report`）**：全量统计纯本地**任意设备**（手机 / 相机 / AI 眼镜）照片与视频，三级时间解析（EXIF → 文件名 → mtime），一键生成**统一主题色 7 页离线 H5** 与 **`9:16` / `2:3` HyperFrames 动效数据视频**（含手写描边封面片头、动态人格色与 BGM 断句渐弱对齐）。详见 [annual-report/README.md](annual-report/README.md)。
 
 默认主题「我的一天」按**一天内的照片拍摄时间轴**成片：覆盖 06:00–24:00，以选中照片里最早的时间点开头，0 点前后的素材固定在片尾收尾，左上角只保留该照片的整点时间戳。素材时间范围按连续 12 个月（可跨年）圈定，成片叙事仍按一天展开。同时支持**自定义视频风格**（风景、运动、美食、旅行等），按风格完成「照片 → 视频」的快剪。
 
@@ -17,7 +17,8 @@
 - **多风格切换**：用 `--theme` 指定风景、运动、美食、旅行等风格，按时长与单张节奏反推镜头数，覆盖规则随风格放宽。
 - **高分快选与指定照片**：先评分、出清单、看故事板，确认后再渲染；也可用 `--pick` 报编号、指向本地精选目录，或从夸克分享链接直接取材。
 - **2:3 竖屏填充**：默认「全画面 + 模糊背景」（`--fit blur`，照片完整显示），也可「放大裁切铺满」（`--fit crop`，无模糊边、会裁掉部分构图）。
-- **默认双水印**：左下角标识 + 右下角 `Quark Glasses` 文字，随填充方式贴合原照片或裁切画面；可换自定义图片、调整大小边距透明度，或用 `--watermark off` 关闭。
+- **全设备通用（v2.1）**：手机（iPhone / 安卓）、相机、AI 眼镜照片与视频均可直出；模式 A 默认 `--device-mode any`（可选 `quark` 仅留眼镜），模式 B 自动三级时间解析（EXIF `DateTimeOriginal` → 文件名正则 → `mtime`）并动态切换硬件彩蛋卡片。
+- **默认双水印**：模式 A 支持左下角标识 + 右下角文字水印（可换自定义图片、调整大小边距透明度，或用 `--watermark off` 关闭）。
 - **双端取材与输出**：本地文件夹与夸克网盘目录都能作为素材来源，成片可同时保存到本地和指定夸克目录，手机端直接观看。
 
 ## 运行环境与多端兼容
@@ -68,16 +69,18 @@ node scripts/main.js run --src-quark "<夸克照片目录>" --start 2025-12-11 -
 
 ```
 queen-my-day/
-├── SKILL.md            # 双模式技能定义与交互流程（v2.0）
+├── SKILL.md            # 双模式技能定义与交互流程（v2.1 · 全设备通用）
 ├── MANUAL.md           # 模式 A 详细使用手册
-├── scripts/            # 模式 A：扫描、选片、渲染、夸克、时间戳、音效
+├── scripts/            # 模式 A：扫描、选片、渲染、夸克、时间戳、音效（默认 any 全设备）
 ├── references/         # 模式 A：参数参考与故障排查
 ├── assets/             # 模式 A：横幅、水印与内置音效
-└── annual-report/      # 模式 B：9:16 数据报告视频 + 7 页离线 H5（Python + HyperFrames + FFmpeg）
-    ├── README.md
+└── annual-report/      # 模式 B：9:16 / 2:3 数据报告视频 + 7 页离线 H5（Python + HyperFrames + FFmpeg）
+    ├── README.md       # 完整 4 步出片教程 + 通用 BGM 卡点规范
     ├── config.example.json
     ├── scripts/        # build_report_data.py / trim_bgm_fade.py / build_annual_html.py
-    └── templates/hyperframes/  # 脱敏模板与占位数据（不含个人字体/照片/BGM）
+    └── templates/
+        ├── hyperframes/      # 9:16 (1080×1920) 脱敏模板与占位数据
+        └── hyperframes-2x3/  # 2:3  (1080×1620) 脱敏模板（社媒遮挡最少）
 ```
 
 ## 安全与隐私约束
@@ -90,7 +93,8 @@ queen-my-day/
 
 ## 相关文档
 
-- [详细使用手册](MANUAL.md)
+- [详细使用手册（模式 A · 快剪）](MANUAL.md)
+- [年度报告模式文档（模式 B · H5 与 9:16 / 2:3 视频）](annual-report/README.md)
 - [技能定义](SKILL.md)
 - [参数参考](references/usage.md)
 - [故障排查](references/troubleshooting.md)

@@ -42,7 +42,7 @@ function usage() {
   --start <YYYY-MM-DD>          开始日期（默认：向前 12 个月）
   --end <YYYY-MM-DD>            结束日期（默认：今天，含当天）
   --months <n>                  未指定 --start 时，向前推 n 个月（默认 12）
-  --device-mode quark|strict|any 设备过滤：默认 quark（EXIF 型号优先，分辨率兜底）
+  --device-mode any|quark|strict 设备过滤：默认 any（全设备通用，传 quark 仅保留眼镜）
   --device-res 4032x3024,...    无 EXIF 时的分辨率白名单
   --keep-screenshots            不排除截图/视频快照
   --target-shots <n|auto>       目标镜头数（默认 auto：按主题、时长和可用小时自适应）
@@ -270,7 +270,7 @@ function scanOptions(args, range, outDir) {
   return {
     startMs: range.startMs,
     endMs: range.endMs,
-    deviceMode: args['device-mode'] || 'quark',
+    deviceMode: args['device-mode'] || 'any',
     deviceRes: parseDeviceRes(args['device-res']),
     excludeScreenshots: !args['keep-screenshots'],
     timestampMode: args.timestamp || 'clock',
