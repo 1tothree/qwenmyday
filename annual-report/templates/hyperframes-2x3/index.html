@@ -264,12 +264,12 @@
       justify-content: center;
       align-items: center;
     }
-    .dial-wrap { position: relative; width: 410px; height: 410px; display: flex; align-items: center; justify-content: center; }
+    .dial-wrap { position: relative; width: 470px; height: 470px; display: flex; align-items: center; justify-content: center; }
     .dial-wrap svg { width: 100%; height: 100%; }
     .dial-center { position: absolute; text-align: center; }
-    .dial-center .t1 { font-size: 26px; color: var(--faint); font-weight: 600; }
-    .dial-center .t2 { font-family: var(--font-num); font-size: 80px; font-weight: 800; color: var(--ink); line-height: 1.04; }
-    .dial-center .t3 { font-size: 30px; color: var(--brand); font-weight: 700; margin-top: 6px; }
+    .dial-center .t1 { font-size: 22px; color: var(--faint); font-weight: 600; }
+    .dial-center .t2 { font-family: var(--font-num); font-size: 62px; font-weight: 800; color: var(--ink); line-height: 1.08; }
+    .dial-center .t3 { font-size: 21px; color: var(--brand); font-weight: 700; margin-top: 4px; }
     .p6-card { margin-top: 16px; margin-bottom: auto; padding: 24px 36px; display: flex; flex-direction: column; gap: 16px; }
     .p6-row { display: grid; grid-template-columns: 110px 1fr 124px; align-items: center; gap: 22px; font-size: 30px; }
     .p6-lbl { font-weight: 700; color: var(--muted); }
@@ -506,15 +506,15 @@
   for (let h = 0; h < 24; h++) {
     const ang = (h / 24) * Math.PI * 2 - Math.PI / 2;
     const v = tm.hours_24[h];
-    const len = v === 0 ? 6 : Math.max(10, (v / maxH) * 58);
-    const x1 = 180 + Math.cos(ang) * 98, y1 = 180 + Math.sin(ang) * 98;
-    const x2 = 180 + Math.cos(ang) * (98 + len), y2 = 180 + Math.sin(ang) * (98 + len);
+    const len = v === 0 ? 5 : Math.max(8, (v / maxH) * 40);
+    const x1 = 190 + Math.cos(ang) * 102, y1 = 190 + Math.sin(ang) * 102;
+    const x2 = 190 + Math.cos(ang) * (102 + len), y2 = 190 + Math.sin(ang) * (102 + len);
     const isPeak = h === tm.peak_hour;
     const isAft = h >= 14 && h < 18;
     const col = isPeak ? "#243FCC" : isAft ? "#3B5BFF" : v === 0 ? "#E3E8F6" : "#B6C4EE";
-    dialLines += `<line class="s3-tick" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${isPeak?12:isAft?9:7}" stroke-linecap="round" stroke-dasharray="${len+4}" stroke-dashoffset="${len+4}"/>`;
+    dialLines += `<line class="s3-tick" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${isPeak?10:isAft?8:6}" stroke-linecap="round" stroke-dasharray="${len+4}" stroke-dashoffset="${len+4}"/>`;
     if (h % 3 === 0) {
-      const lx = 180 + Math.cos(ang) * 170, ly = 180 + Math.sin(ang) * 170 + 4;
+      const lx = 190 + Math.cos(ang) * 169, ly = 190 + Math.sin(ang) * 169 + 4.5;
       dialLines += `<text x="${lx}" y="${ly}" text-anchor="middle" font-size="13" font-weight="${isAft?800:600}" fill="${isAft?'#3B5BFF':'#8F98AD'}">${String(h).padStart(2,"0")}</text>`;
     }
   }
@@ -535,9 +535,9 @@
     </div>
     <div class="card tm-card s3-card">
       <div class="dial-wrap">
-        <svg viewBox="0 0 360 360">
-          <circle cx="180" cy="180" r="94" fill="#F4F6FD" stroke="#E4E9F7" stroke-width="1.5"/>
-          <circle cx="180" cy="180" r="154" fill="none" stroke="#EAEFF9" stroke-width="1"/>
+        <svg viewBox="0 0 380 380">
+          <circle cx="190" cy="190" r="94" fill="#F4F6FD" stroke="#E4E9F7" stroke-width="1.5"/>
+          <circle cx="190" cy="190" r="149" fill="none" stroke="#EAEFF9" stroke-width="1"/>
           ${dialLines}
         </svg>
         <div class="dial-center">
