@@ -1,13 +1,15 @@
-# Annual Report Mode（9:16 数据报告视频 + 7 页离线 H5）
+# Annual Report Mode（9:16 / 2:3 数据报告视频 + 7 页离线 H5）
 
 `annual-report/` 是 `qwen-my-day` v2.0 新增的第二条独立管线，用于把**纯本地**智能眼镜照片/视频文件夹统计为：
 
 1. **7 页离线 H5 年度报告**（统一主题色 × 杂志白，`1125×2436` 竖屏滑屏）
-2. **9:16 竖屏 HyperFrames 动效视频**（`1080×1920`, `30fps`，含手写描边封面片头 + 动态人格色 + BGM 断句渐弱对齐）
+2. **HyperFrames 动效视频**（`30fps`，含手写描边封面片头 + 动态人格色 + BGM 断句渐弱对齐）：
+   - `templates/hyperframes/`：`1080×1920`（`9:16` 竖屏）
+   - `templates/hyperframes-2x3/`：`1080×1620`（`2:3` 竖屏，主流社媒标题/底栏遮挡最少）
 
 > 与根目录 v1「我的一天」照片快剪完全独立、互不覆盖：
 > - v1（`my-day`）：挑高分照片 → Node.js + FFmpeg → `1080×1620`（2:3）单日时间轴混剪。
-> - v2（`annual-report`）：全量统计 → Python + HyperFrames + FFmpeg → `1080×1920`（9:16）年度数据报告视频 + H5。
+> - v2（`annual-report`）：全量统计 → Python + HyperFrames + FFmpeg → `1080×1920`（9:16）或 `1080×1620`（2:3）年度数据报告视频 + H5。
 
 ## 环境要求
 
@@ -55,21 +57,40 @@ python annual-report/scripts/trim_bgm_fade.py \
   --fade-in 0.8 --fade-out 2.2
 ```
 
-### 4. 组装 HyperFrames 工程并渲染 9:16 成片
+### 4. 组装 HyperFrames 工程并渲染成片（`9:16` 或 `2:3`）
 
-1. 将 `annual-report/templates/hyperframes/` 复制到你的工作目录（如 `work/video/`）。
+1. 按目标比例复制模板到工作目录（如 `work/video/`）：
+   - `1080×1920`（9:16）：`annual-report/templates/hyperframes/`
+   - `1080×1620`（2:3）：`annual-report/templates/hyperframes-2x3/`
 2. 用第 1、3 步生成的 `quark_data.js`、`bgm.mp3` 替换对应文件。
 3. 可选替换：
    - 封面底图：`assets/cover.jpg`（建议 `1200×1600` 亮底图/马赛克图）
    - 手写字体：`assets/fonts/handwriting.ttf`（参见 `templates/hyperframes/assets/fonts/README.md`）
    - 文案与主题：`assets/config.js`（参考 `config.example.js`）
-4. 门禁检查与渲染（**每次大改递增版本号，防缓存混淆**）：
+4. （可选）按用户提供的 BGM 调整 8 幕卡点（见下节规范）。
+5. 门禁检查与渲染（**每次大改递增版本号，防缓存混淆**）：
 
 ```bash
 cd work/video
 npx --yes hyperframes@0.10.75 check --json
-npx --yes hyperframes@0.10.75 render --output out/annual_report_9x16_v1.mp4
+npx --yes hyperframes@0.10.75 render --output out/annual_report_2x3_v1.mp4
 ```
+
+## BGM 歌词 / 鼓点卡点规范（通用模板）
+
+仓库模板保持中性均分节奏，不绑定任何具体歌名或秒数。实际制作时，Agent 应根据**用户提供的 BGM** 执行以下 4 步流程：
+
+| 步骤 | 动作 | 通用判定 / 计算公式 | 安全边界与兜底 |
+| :--- | :--- | :--- | :--- |
+| **1. 定总长与尾点** | `trim_bgm_fade.py` 探测末尾断句 | 选高潮区间，在目标时长 **`28–36s`** 内取末尾 **RMS 静音谷点**截断 | 结尾必加 `qsin` 渐弱（`fade-out 2.0–2.5s`），避免半句腰斩 |
+| **2. 找卡点锚点** | 听测 + `100ms` RMS 包络 | 找换气低谷后的首个爆发峰值：**`T1`** = 标题词起唱（入 `S01`）；**`T2`** = 下一句起唱（硬切 `S02`） | 纯音乐/无歌词时退化为均分节奏（`S00=3.0s`，后 7 幕均分） |
+| **3. 分配 8 幕时长** | 锁死总长 `D`，摊匀剩余时间 | `S00 = T1`；`S01 = T2 - T1`；剩余 `R = D - T2` 按权重分给 `S02–S07`（图表幕略长、清单幕略短） | `S00` 建议 `2.5–4.0s`、`S01` `3.5–5.0s`、后 6 幕单幕 **`≥3.2s`** |
+| **4. 同步时间轴** | 常量化写入 `index.html` | `<section>` 的 `data-start/duration` 与 JS 常量 `T1..T7` 一一对应，GSAP 全用 **`Ti + 相对偏移`** | 禁写死全局累加偏移；改动后必递增输出版本号（`v1→v2`） |
+
+**执行约定**：
+- **先提案、后渲染**：拿到新 BGM 后，先输出「新旧时段对照表 + 歌词/鼓点依据」，用户确认后再改 `index.html` 并渲染，避免盲渲返工。
+- **起音 vs 重拍二选一**：`T2` 可取咬字起音（更贴“唱到即切”）或重拍峰值（通常晚 `0.2–0.3s`，更有打击感），由用户按听感拍板。
+- **前奏过长兜底**：若主歌起唱超过 `4.5s`，优先裁剪音频头部，不硬拉长 `S00` 封面造成冷场。
 
 ## 隐私与脱敏原则
 
