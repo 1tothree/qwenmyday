@@ -22,8 +22,18 @@ try:
 except Exception:
     pass
 
-IMG_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".heic"}
-VID_EXTS = {".mp4", ".mov"}
+RASTER_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif", ".hif"}
+RAW_EXTS = {
+    ".dng",                    # Universal / DJI / Leica / Hasselblad exports / ProRAW
+    ".arw", ".srf", ".sr2",    # Sony Alpha / Cyber-shot
+    ".cr3", ".cr2", ".crw",    # Canon EOS R / DSLR / legacy
+    ".nef", ".nrw",            # Nikon Z / D-series / Coolpix
+    ".3fr", ".fff",            # Hasselblad X / H / Phocus
+    ".raf", ".rw2", ".orf",    # Fujifilm / Panasonic / OM System
+}
+IMG_EXTS = RASTER_EXTS | RAW_EXTS
+VID_EXTS = {".mp4", ".mov", ".m4v", ".mkv", ".mts", ".m2ts"}
+# Companion / sidecar extensions (e.g. DJI .lrf/.srt, iPhone .aae, Adobe .xmp, Sony .xml) are ignored automatically.
 
 PERIOD_DEFS = [
     ("早晨", "05–08", [5, 6, 7]),
@@ -48,8 +58,19 @@ HUE_NAMES = [
     ("暮紫", "#9d6be8"), ("樱粉", "#d96bc0"), ("玫瑰", "#e86b99"),
 ]
 
-RE_FMT1 = re.compile(r"(20\d{2})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})")
-RE_FMT2 = re.compile(r"(20\d{2})_(\d{2})_(\d{2})_(\d{2})_(\d{2})")
+# 1) YYYYMMDD_HHMMSS / YYYY-MM-DD HHMMSS / YYYY-MM-DD_HH-MM-SS (IMG_, VID_, SVID_, PXL_, PRO_VID_)
+RE_FMT1 = re.compile(
+    r"(?<!\d)(20\d{2})[-_]?(0[1-9]|1[0-2])[-_]?(0[1-9]|[12]\d|3[01])[_ -]+"
+    r"([01]\d|2[0-3])[-_]?([0-5]\d)[-_]?([0-5]\d)"
+)
+# 2) Compact 14+ digits: DJI_YYYYMMDDhhmmss_XXXX_D, WeChat 微信图片_YYYYMMDDhhmmss, Quark/Android ms
+RE_FMT_COMPACT = re.compile(
+    r"(?<!\d)(20\d{2})(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])([01]\d|2[0-3])([0-5]\d)([0-5]\d)"
+)
+# 3) Minute-precision: YYYY_MM_DD_HH_MM_IMG_xxxx
+RE_FMT2 = re.compile(r"(?<!\d)(20\d{2})[-_](0[1-9]|1[0-2])[-_](0[1-9]|[12]\d|3[01])[-_ ]([01]\d|2[0-3])[-_]([0-5]\d)(?!\d)")
+# 4) 13-digit Unix millisecond timestamp (2017-2033): Huawei/Android saved images e.g. 1693440480648.png.jpg
+RE_UNIX_MS = re.compile(r"(?<!\d)(1[5-9]\d{11}|20\d{11})(?!\d)")
 RE_DUP_PAREN = re.compile(r"\s*\(\d+\)")
 
 
@@ -67,20 +88,33 @@ def default_festivals(year: int):
 
 
 def parse_dt(name: str):
-    m = RE_FMT1.search(name)
-    if m:
-        y, mo, d, h, mi, s = map(int, m.groups())
-        try:
-            return datetime(y, mo, d, h, mi, s)
-        except ValueError:
-            return None
+    for pat in (RE_FMT1, RE_FMT_COMPACT):
+        m = pat.search(name)
+        if m:
+            y, mo, d, h, mi, s = map(int, m.groups())
+            try:
+                dt = datetime(y, mo, d, h, mi, s)
+                if dt.year >= 2005:  # ignore bogus 2000-01-01 clock-reset files
+                    return dt
+            except ValueError:
+                pass
     m = RE_FMT2.search(name)
     if m:
         y, mo, d, h, mi = map(int, m.groups())
         try:
-            return datetime(y, mo, d, h, mi, 0)
+            dt = datetime(y, mo, d, h, mi, 0)
+            if dt.year >= 2005:
+                return dt
         except ValueError:
-            return None
+            pass
+    m = RE_UNIX_MS.search(name)
+    if m:
+        try:
+            ms = int(m.group(1))
+            if 1500000000000 <= ms <= 2100000000000:
+                return datetime.fromtimestamp(ms / 1000.0)
+        except (ValueError, OSError):
+            pass
     return None
 
 
@@ -107,7 +141,7 @@ def extract_colors(photo_paths, max_samples=220):
         try:
             with Image.open(p) as im:
                 im = im.convert("RGB").resize((16, 16))
-                pixels = list(im.getdata())
+                pixels = list(im.get_flattened_data() if hasattr(im, "get_flattened_data") else im.getdata())
             for r, g, b in pixels:
                 h, s, v = colorsys.rgb_to_hsv(r / 255.0, g / 255.0, b / 255.0)
                 if s >= 0.18 and v >= 0.16:
@@ -181,7 +215,7 @@ def read_exif_meta(path: Path):
     return dt, model
 
 
-def build_data(src_dir: Path, year: int, max_samples: int, include_source_path: bool = False, device_label: str = ""):
+def build_data(src_dir: Path, year: int, max_samples: int, include_source_path: bool = False, device_label: str = "", filter_year: bool = False):
     all_files = [p for p in src_dir.rglob("*") if p.is_file()]
     media_raw = [p for p in all_files if p.suffix.lower() in (IMG_EXTS | VID_EXTS)]
     media_raw.sort(
@@ -221,6 +255,8 @@ def build_data(src_dir: Path, year: int, max_samples: int, include_source_path: 
                 dt, dt_src = fn_dt, "filename"
             else:
                 dt, dt_src = datetime.fromtimestamp(p.stat().st_mtime), "mtime"
+        if filter_year and dt.year != year:
+            continue
         dt_source_counts[dt_src] += 1
         clean.append({
             "path": p,
@@ -307,7 +343,8 @@ def build_data(src_dir: Path, year: int, max_samples: int, include_source_path: 
     burst_min, burst_cnt = minute_counts.most_common(1)[0] if minute_counts else ("", 0)
     top_vids = sorted(videos, key=lambda x: x["size"], reverse=True)[:3]
 
-    colors = extract_colors([x["path"] for x in photos], max_samples=max_samples)
+    color_candidates = [x["path"] for x in photos if x["ext"] in RASTER_EXTS] or [x["path"] for x in photos]
+    colors = extract_colors(color_candidates, max_samples=max_samples)
 
     return {
         "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -383,6 +420,7 @@ def main():
     ap.add_argument("--year", type=int, default=datetime.now().year, help="Report year (e.g. 2026).")
     ap.add_argument("--samples", type=int, default=220, help="Max photos to sample for color palette.")
     ap.add_argument("--device-label", default="", help="Optional display label (defaults to top EXIF model or '年度影像').")
+    ap.add_argument("--filter-year", action="store_true", help="Keep only media whose resolved timestamp is in --year (recommended for multi-year phone archives).")
     ap.add_argument("--include-source-path", action="store_true", help="Write raw source_dir into JSON.")
     args = ap.parse_args()
 
@@ -390,7 +428,7 @@ def main():
     if not src.exists():
         raise SystemExit(f"Source directory not found: {src}")
 
-    data = build_data(src, args.year, args.samples, args.include_source_path, args.device_label)
+    data = build_data(src, args.year, args.samples, args.include_source_path, args.device_label, args.filter_year)
     out_json = Path(args.out_json)
     out_json.parent.mkdir(parents=True, exist_ok=True)
     payload = json.dumps(data, ensure_ascii=False, indent=2)

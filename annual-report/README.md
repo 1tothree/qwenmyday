@@ -92,6 +92,20 @@ npx --yes hyperframes@0.10.75 render --output out/annual_report_2x3_v1.mp4
 - **起音 vs 重拍二选一**：`T2` 可取咬字起音（更贴“唱到即切”）或重拍峰值（通常晚 `0.2–0.3s`，更有打击感），由用户按听感拍板。
 - **前奏过长兜底**：若主歌起唱超过 `4.5s`，优先裁剪音频头部，不硬拉长 `S00` 封面造成冷场。
 
+## 全设备照片 / 视频格式与命名支持（v2.2）
+
+`build_report_data.py` 按 **EXIF `DateTimeOriginal` → 文件名正则 → 文件 `mtime`** 三级优先级解析拍摄时间，跨年大相册可加 `--filter-year` 仅统计目标年份：
+
+| 品牌 / 设备 | 常见命名格式 | 支持扩展名（自动忽略伴生文件） | 解析通道 |
+| :--- | :--- | :--- | :--- |
+| **Apple iPhone** | `IMG_XXXX.HEIC/JPG`、`2014-07-13 115631.jpg`、`2013_12_29_09_08_IMG_0342.JPG` | `.heic` / `.heif` / `.jpg` / `.png` / `.mov` / `.mp4`（跳过 `.aae`） | EXIF 优先（`.heic` 装 `pillow-heif` 可解）+ 正则 |
+| **华为 Huawei** | `IMG_YYYYMMDD_HHMMSS.jpg`、`VID_...mp4`、`SVID_...mp4`（慢动作）、`1693440480648.png.jpg` | `.jpg` / `.heic` / `.mp4` | EXIF + 正则 + 13 位 Unix ms |
+| **小米 / OPPO / vivo** | `IMG_YYYYMMDD_HHMMSS.jpg`、`VID_YYYYMMDD_HHMMSS.mp4`、纯时间戳 `YYYYMMDD_HHMMSS.jpg` | `.jpg` / `.heic` / `.dng` / `.mp4` | EXIF + 正则 |
+| **Google Pixel / GCam** | `PXL_YYYYMMDD_HHMMSSxxx.jpg/.mp4` | `.jpg` / `.dng` / `.mp4` | EXIF + 正则 |
+| **大疆 DJI** | `DJI_YYYYMMDDhhmmss_XXXX_D.MP4/MOV/DNG`、旧款 `DJI_XXXX.MP4/JPG` | `.jpg` / `.dng` / `.mp4` / `.mov`（**自动跳过 `.lrf` 预览与 `.srt` 字幕**） | 正则 / EXIF / `mtime` |
+| **Insta360 / AI 眼镜 / 微信** | `PRO_VID_...`、`IMG_..._roll.jpg`、`微信图片_YYYYMMDDHHMMSS.jpg`、纯随机 `AIDA5624.JPG` | `.jpg` / `.mp4` / `.mkv`（跳过 `.trashed-*`、`(1)` 重复件、`.llc`） | EXIF + 紧凑 14 位正则 + `mtime` |
+| **索尼 / 佳能 / 尼康 / 哈苏等相机** | `DSC01234` / `DSC_0001` / `IMG_1234` / `_MG_1234` / 自定义前缀（如 `JYK00002.JPG`） | `.arw`/`.srf`/`.sr2`（索尼）、`.cr3`/`.cr2`/`.crw`（佳能）、`.nef`/`.nrw`（尼康）、`.3fr`/`.fff`（哈苏）、`.raf`/`.rw2`/`.orf`/`.dng`/`.hif`、`.mts`/`.m2ts`（自动跳过 `.xmp`/`.xml`） | EXIF 优先（如 `TIFF/IFD` 可读）→ `mtime`；色卡抽样优先光栅图 |
+
 ## 隐私与脱敏原则
 
 公开仓库中**不包含**任何个人数据：
