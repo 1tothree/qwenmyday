@@ -9,3 +9,19 @@ candidates.*
 storyboard.*
 
 .quarkclouddrive/
+
+# Annual report v2 local work & personal assets (never commit)
+annual-report/work/
+annual-report/**/report_data.json
+annual-report/**/quark_data.js
+annual-report/**/assets/config.js
+annual-report/**/assets/cover.jpg
+annual-report/**/assets/bgm.mp3
+annual-report/**/assets/fonts/*.ttf
+annual-report/**/assets/fonts/*.otf
+*.mp3
+*.ttf
+*.otf
+__pycache__/
+*.pyc
+

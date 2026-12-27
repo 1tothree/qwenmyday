@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, initial-scale=1.0" />
+  <title>2026 AI眼镜年度影像报告</title>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="assets/config.example.js"></script>
+  <script src="assets/quark_data.js"></script>
+  <style>
+    @font-face {
+      font-family: "CustomHandwriting";
+      src: url("assets/fonts/handwriting.ttf") format("truetype");
+      font-display: block;
+    }
+    :root {
+      --brand: #3B5BFF;
+      --brand-soft: #6D87FF;
+      --brand-deep: #243FCC;
+      --brand-tint: #EEF2FF;
+      --bg: #F7F8FC;
+      --card: #FFFFFF;
+      --border: #E4E9F7;
+      --ink: #121826;
+      --muted: #5E677D;
+      --faint: #8F98AD;
+      --font-sans: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", sans-serif;
+      --font-num: "Outfit", "Montserrat", "Noto Sans SC", sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    #root {
+      position: relative;
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse 90% 38% at 14% 4%, rgba(59,91,255,0.10) 0%, rgba(59,91,255,0) 68%),
+        radial-gradient(ellipse 76% 32% at 92% 96%, rgba(109,135,255,0.09) 0%, rgba(109,135,255,0) 70%),
+        var(--bg);
+    }
+    .noise {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 40;
+      opacity: 0.04;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.95'/%3E%3C/svg%3E");
+      background-size: 220px 220px;
+    }
+
+    /* 7 幕容器 */
+    .scene {
+      position: absolute;
+      inset: 0;
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      z-index: 10;
+    }
+    .inner {
+      width: 100%;
+      height: 100%;
+      padding: 104px 78px 110px;
+      display: flex;
+      flex-direction: column;
+    }
+    .page-head {
+      min-height: 236px;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      align-self: flex-start;
+      font-size: 28px;
+      letter-spacing: 0.12em;
+      font-weight: 700;
+      color: var(--brand);
+    }
+    .eyebrow::before {
+      content: "";
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    .p-title {
+      margin-top: 20px;
+      font-size: 76px;
+      line-height: 1.24;
+      font-weight: 900;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+    }
+    .hl { color: var(--brand); }
+    .p-sub {
+      margin-top: 16px;
+      font-size: 36px;
+      line-height: 1.48;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .p-sub b { color: var(--brand); font-weight: 700; }
+
+    .card {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 40px;
+      box-shadow: 0 18px 46px rgba(36, 63, 204, 0.06);
+    }
+    .num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+
+    /* 底部统一进度条 */
+    .foot {
+      margin-top: auto;
+      padding-top: 22px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .prog-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 99px;
+      background: #E4E9F7;
+      overflow: hidden;
+    }
+    .prog-bar {
+      height: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--brand-soft), var(--brand));
+      transform-origin: left center;
+    }
+    .foot-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 26px;
+      color: var(--faint);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+    .foot-row .pg-no { color: var(--brand); font-family: var(--font-num); font-weight: 800; }
+
+    /* S00 开场马赛克封面（对齐参考片头 video_2x3.mp4：亮底无暗罩 + 黑字粗白描边手写逐笔写出） */
+    #s00 { background: #ffffff; }
+    .s0-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 42%;
+      transform-origin: center center;
+    }
+    .s0-overlay {
+      position: relative;
+      z-index: 6;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 0 60px 210px;
+      text-align: center;
+    }
+    .s0-hw-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .s0-hw {
+      font-family: "CustomHandwriting", "Noto Sans SC", sans-serif;
+      color: #11141c;
+      -webkit-text-stroke: 16px #FFFFFF;
+      paint-order: stroke fill;
+      filter: drop-shadow(0 6px 14px rgba(17,20,28,0.16));
+      white-space: nowrap;
+      clip-path: inset(0 100% 0 0);
+      will-change: clip-path;
+      padding: 6px 16px;
+    }
+    .s0-hw.line1 { font-size: 120px; line-height: 1.12; letter-spacing: 0.04em; }
+    .s0-hw.line2 { font-size: 86px; line-height: 1.16; letter-spacing: 0.05em; }
+
+    /* S01 总览 */
+    .hero-stat {
+      margin-top: auto;
+      padding: 58px 54px;
+      border-radius: 46px;
+      background: linear-gradient(145deg, #FFFFFF 0%, #F2F5FF 100%);
+      border: 2px solid #DCE3F9;
+      box-shadow: 0 24px 60px rgba(59,91,255,0.09);
+    }
+    .hero-big {
+      font-size: 188px;
+      line-height: 0.96;
+      font-weight: 800;
+      color: var(--brand);
+      letter-spacing: -0.04em;
+    }
+    .hero-unit { margin-top: 18px; font-size: 36px; color: var(--muted); font-weight: 600; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 26px; }
+    .ov-c { padding: 38px 36px; }
+    .ov-c .k { font-size: 28px; color: var(--faint); font-weight: 600; }
+    .ov-c .v { font-size: 76px; font-weight: 800; color: var(--ink); margin-top: 8px; }
+    .ov-c .d { font-size: 26px; color: var(--brand); margin-top: 6px; font-weight: 600; }
+    .note-pill {
+      margin-top: 24px;
+      margin-bottom: auto;
+      padding: 30px 38px;
+      border-radius: 32px;
+      background: var(--brand-tint);
+      border: 2px solid #D9E2FF;
+      font-size: 29px;
+      line-height: 1.55;
+      color: #2B3B6E;
+    }
+
+    /* S02 四季 */
+    .sz-frame {
+      position: relative;
+      margin-top: 18px;
+      flex: 1;
+      border-radius: 44px;
+      overflow: hidden;
+      border: 2px solid var(--border);
+      box-shadow: 0 20px 52px rgba(36,63,204,0.08);
+    }
+    .sz-blk { position: absolute; overflow: hidden; transform-origin: top left; }
+    .sz-blk[data-s="spring"] { background: linear-gradient(180deg, #D5F1FA 0%, #CFF6EC 52%, #D7F0C2 100%); }
+    .sz-blk[data-s="summer"] { background: linear-gradient(180deg, #FCE4D7 0%, #F2D7F0 42%, #FCD3DF 100%); }
+    .sz-blk[data-s="autumn"] { background: linear-gradient(180deg, #D8E0FD 0%, #FBE2C6 52%, #F9C3AE 100%); }
+    .sz-blk[data-s="winter"] { background: linear-gradient(180deg, #DEE5FD 0%, #C7E1FA 52%, #DFD6FB 100%); }
+    .sz-txt { position: absolute; z-index: 12; display: flex; flex-direction: column; }
+    .sz-txt.left { left: 56px; align-items: flex-start; text-align: left; }
+    .sz-txt.right { right: 56px; align-items: flex-end; text-align: right; }
+    .sz-ch { font-size: 66px; font-weight: 900; line-height: 1.04; }
+    .sz-pct { font-family: var(--font-num); font-size: 86px; font-weight: 800; color: var(--ink); line-height: 1.06; }
+    .sz-tag { font-size: 28px; color: rgba(18,24,38,0.82); font-weight: 600; margin-top: 4px; }
+    .sz-sub { font-size: 24px; color: rgba(18,24,38,0.58); font-weight: 600; margin-top: 2px; }
+    .sz-fig { position: absolute; right: 48px; width: 158px; height: 158px; z-index: 10; }
+    .sz-dot { position: absolute; border-radius: 50%; z-index: 8; }
+
+    /* S03 时段 */
+    .tm-card {
+      margin-top: auto;
+      padding: 30px 36px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .dial-wrap { position: relative; width: 520px; height: 520px; display: flex; align-items: center; justify-content: center; }
+    .dial-wrap svg { width: 100%; height: 100%; }
+    .dial-center { position: absolute; text-align: center; }
+    .dial-center .t1 { font-size: 26px; color: var(--faint); font-weight: 600; }
+    .dial-center .t2 { font-family: var(--font-num); font-size: 98px; font-weight: 800; color: var(--ink); line-height: 1.04; }
+    .dial-center .t3 { font-size: 30px; color: var(--brand); font-weight: 700; margin-top: 6px; }
+    .p6-card { margin-top: 24px; margin-bottom: auto; padding: 34px 40px; display: flex; flex-direction: column; gap: 22px; }
+    .p6-row { display: grid; grid-template-columns: 110px 1fr 124px; align-items: center; gap: 22px; font-size: 34px; }
+    .p6-lbl { font-weight: 700; color: var(--muted); }
+    .p6-row.top .p6-lbl { color: var(--brand); font-weight: 900; }
+    .p6-trk { height: 26px; border-radius: 99px; background: #ECEFF8; overflow: hidden; }
+    .p6-fill { height: 100%; border-radius: 99px; background: #9FB2FF; transform-origin: left center; }
+    .p6-row.top .p6-fill { background: linear-gradient(90deg, var(--brand-soft), var(--brand)); }
+    .p6-val { text-align: right; font-family: var(--font-num); font-weight: 700; color: var(--muted); }
+    .p6-row.top .p6-val { color: var(--ink); font-weight: 800; }
+
+    /* S04 年历 */
+    .cal-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: auto; }
+    .cal-box { padding: 30px 18px; text-align: center; }
+    .cal-box .v { font-family: var(--font-num); font-size: 66px; font-weight: 800; color: var(--brand); }
+    .cal-box .k { font-size: 26px; color: var(--muted); margin-top: 6px; font-weight: 600; }
+    .hm-card { margin-top: 22px; padding: 30px 32px; }
+    .hm-head { display: flex; justify-content: space-between; font-size: 28px; font-weight: 700; color: var(--ink); margin-bottom: 18px; }
+    .hm-head span:last-child { color: var(--brand); font-weight: 600; }
+    .hm-grid { display: grid; grid-template-columns: repeat(26, 1fr); gap: 6px; }
+    .hm-cell { aspect-ratio: 1; border-radius: 5px; background: #EFF2FA; }
+    .hm-l1 { background: #C8D4FF; }
+    .hm-l2 { background: #8DA5FF; }
+    .hm-l3 { background: #5673FF; }
+    .hm-l4 { background: #2642D6; }
+    .m-card { margin-top: 22px; margin-bottom: auto; padding: 30px 32px 26px; }
+    .m-bars { display: grid; grid-template-columns: repeat(12, 1fr); gap: 12px; height: 228px; align-items: end; margin-top: 18px; }
+    .m-col { display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; gap: 10px; }
+    .m-bar { width: 100%; border-radius: 12px 12px 6px 6px; background: #B8C7FF; transform-origin: bottom center; min-height: 12px; }
+    .m-bar.peak { background: linear-gradient(180deg, var(--brand-soft), var(--brand)); }
+    .m-lbl { font-size: 24px; color: var(--faint); font-weight: 600; }
+
+    /* S05 深夜与节日 */
+    .night-hero { margin-top: auto; padding: 42px 44px; }
+    .nh-top { display: flex; align-items: baseline; gap: 24px; }
+    .nh-big { font-family: var(--font-num); font-size: 118px; font-weight: 800; color: var(--brand); line-height: 1; }
+    .nh-label { font-size: 32px; color: var(--muted); font-weight: 600; }
+    .nh-row { display: flex; justify-content: space-between; margin-top: 24px; padding-top: 22px; border-top: 2px solid #EEF1F8; font-size: 31px; color: var(--muted); }
+    .nh-row b { color: var(--ink); font-weight: 800; }
+    .fest-title { margin-top: 30px; font-size: 35px; font-weight: 800; color: var(--ink); }
+    .fest-list { margin-top: 16px; margin-bottom: auto; display: flex; flex-direction: column; gap: 18px; }
+    .fest-item { display: flex; justify-content: space-between; align-items: center; padding: 26px 38px; }
+    .fest-item .fn { font-size: 36px; font-weight: 700; color: var(--ink); }
+    .fest-item .fd { font-size: 28px; color: var(--faint); margin-top: 4px; }
+    .fest-item .fc { font-family: var(--font-num); font-size: 40px; font-weight: 800; color: var(--brand); background: var(--brand-tint); padding: 12px 30px; border-radius: 99px; }
+
+    /* S06 色彩与硬件 */
+    .color-card { margin-top: auto; padding: 38px 38px; }
+    .hue-strip { height: 96px; border-radius: 24px; overflow: hidden; display: flex; transform-origin: left center; }
+    .hue-seg { height: 100%; }
+    .hue-top { margin-top: 28px; display: flex; align-items: center; gap: 28px; padding-top: 26px; border-top: 2px solid #EEF1F8; }
+    .hue-dot { width: 92px; height: 92px; border-radius: 50%; flex-shrink: 0; border: 4px solid #fff; box-shadow: 0 8px 24px rgba(0,0,0,0.12); }
+    .pal-row { display: grid; grid-template-columns: repeat(8, 1fr); gap: 12px; margin-top: 26px; }
+    .pal-chip { height: 64px; border-radius: 16px; border: 2px solid rgba(18,24,38,0.08); }
+    .hw-title { margin-top: 30px; font-size: 36px; font-weight: 800; color: var(--ink); }
+    .hw-grid { margin-top: 16px; margin-bottom: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    .hw-box { padding: 36px 34px; }
+    .hw-box .v { font-family: var(--font-num); font-size: 70px; font-weight: 800; color: var(--brand); }
+    .hw-box .k { font-size: 28px; color: var(--muted); margin-top: 6px; font-weight: 600; }
+
+    /* S07 终章海报（动态主题色：午后暖光） */
+    .poster-card {
+      margin-top: auto;
+      padding: 58px 50px;
+      border-radius: 48px;
+      background: linear-gradient(145deg, #FF9A44 0%, #F26E46 54%, #DC4F5A 100%);
+      color: #fff;
+      box-shadow: 0 28px 66px rgba(242,110,70,0.34);
+    }
+    .p-badge {
+      display: inline-block;
+      padding: 12px 30px;
+      border-radius: 99px;
+      background: rgba(255,255,255,0.2);
+      border: 2px solid rgba(255,255,255,0.34);
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+    .p-name { margin-top: 32px; font-size: 112px; line-height: 1.08; font-weight: 900; letter-spacing: -0.02em; }
+    .tags { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 34px; }
+    .tag {
+      padding: 13px 28px;
+      border-radius: 99px;
+      background: rgba(255,255,255,0.18);
+      border: 2px solid rgba(255,255,255,0.26);
+      font-size: 28px;
+      font-weight: 600;
+    }
+    .p-stats { margin-top: 26px; display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+    .ps { padding: 34px 34px; }
+    .ps .v { font-family: var(--font-num); font-size: 66px; font-weight: 800; color: #E3623B; }
+    .ps .k { font-size: 28px; color: var(--muted); margin-top: 6px; font-weight: 600; }
+    .p-quote {
+      margin-top: 24px;
+      margin-bottom: auto;
+      font-size: 32px;
+      line-height: 1.62;
+      color: var(--muted);
+      border-left: 6px solid #E3623B;
+      padding-left: 30px;
+    }
+    .p-quote b { color: var(--ink); }
+  </style>
+</head>
+<body>
+  <div id="root" data-composition-id="quark-annual-9x16" data-start="0" data-duration="32.2" data-width="1080" data-height="1920">
+    <div class="noise" aria-hidden="true"></div>
+    <audio id="bgm" src="assets/bgm.mp3" data-start="0" data-duration="32.2" data-volume="1"></audio>
+
+    <section class="scene clip" id="s00" data-start="0" data-duration="3.0" data-track-index="1">
+      <img class="s0-img" id="s0Img" src="assets/cover.jpg" alt="cover" />
+      <div class="s0-overlay">
+        <div class="s0-hw-wrap">
+          <div class="s0-hw line1" id="s0Line1">影像年度报告</div>
+          <div class="s0-hw line2" id="s0Line2">—— 100种瞬间</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="scene clip" id="s01" data-start="3.0" data-duration="3.75" data-track-index="1"></section>
+    <section class="scene clip" id="s02" data-start="6.75" data-duration="4.20" data-track-index="1"></section>
+    <section class="scene clip" id="s03" data-start="10.95" data-duration="4.60" data-track-index="1"></section>
+    <section class="scene clip" id="s04" data-start="15.55" data-duration="4.15" data-track-index="1"></section>
+    <section class="scene clip" id="s05" data-start="19.70" data-duration="3.75" data-track-index="1"></section>
+    <section class="scene clip" id="s06" data-start="23.45" data-duration="4.15" data-track-index="1"></section>
+    <section class="scene clip" id="s07" data-start="27.60" data-duration="4.60" data-track-index="1"></section>
+  </div>
+
+<script>
+(function () {
+  const D = window.QUARK_DATA;
+  const ov = D.overview, sz = D.seasons, cal = D.calendar, tm = D.time, mo = D.moments, hw = D.hardware, cl = D.colors;
+  const topP = [...tm.periods_6].sort((a, b) => b.count - a.count)[0];
+
+  function footHtml(idx, accent) {
+    const pct = ((idx + 1) / 7) * 100;
+    const barStyle = accent ? `width:${pct}%;background:${accent}` : `width:${pct}%`;
+    const noStyle = accent ? `style="color:${accent}"` : "";
+    return `<div class="foot">
+      <div class="prog-track"><div class="prog-bar" style="${barStyle}"></div></div>
+      <div class="foot-row"><span>AI眼镜 · 2026年度影像</span><span class="pg-no" ${noStyle}>0${idx + 1} / 07</span></div>
+    </div>`;
+  }
+
+  // ---------- 填充 7 幕静态 DOM ----------
+  document.getElementById("s01").innerHTML = `<div class="inner">
+    <div class="page-head">
+      <div class="eyebrow">AI GLASSES · 2026</div>
+      <div class="p-title s1-t">100种瞬间<br/>微笑在你的<span class="hl">眼睛</span>里</div>
+      <div class="p-sub s1-sub" style="text-align:right">—— 替换为你的歌词/引用出处</div>
+    </div>
+    <div class="hero-stat s1-hero">
+      <div class="hero-big num" id="s1Count">0</div>
+      <div class="hero-unit">个纯净第一视角影像素材</div>
+    </div>
+    <div class="grid2">
+      <div class="card ov-c s1-c"><div class="k">定格照片</div><div class="v num">${ov.photos.toLocaleString()}</div><div class="d">${ov.photo_gb} GB</div></div>
+      <div class="card ov-c s1-c"><div class="k">第一视角视频</div><div class="v num">${ov.videos.toLocaleString()}</div><div class="d">${ov.video_gb} GB</div></div>
+      <div class="card ov-c s1-c"><div class="k">陪伴记录天数</div><div class="v num">${ov.active_days}</div><div class="d">最长连续 ${cal.max_streak} 天</div></div>
+      <div class="card ov-c s1-c"><div class="k">日常佩戴占比</div><div class="v num">${ov.weekday_pct}%</div><div class="d">工作日 ${ov.weekday_count} / 周末 ${ov.weekend_count}</div></div>
+    </div>
+    <div class="note-pill s1-note">时间跨度：<b>${ov.first_date}</b> 至 <b>${ov.last_date}</b> · 累计 <b>${ov.total_gb} GB</b></div>
+    ${footHtml(0)}
+  </div>`;
+
+  // S02 四季
+  const S_META = {
+    spring: { label: "春", color: "#0B7D5C", tag: "有花在盛开", months: "3–5月" },
+    summer: { label: "夏", color: "#C21D63", tag: "闪闪发光✨", months: "6–8月" },
+    autumn: { label: "秋", color: "#A95B14", tag: "故事正在发生", months: "9–11月" },
+    winter: { label: "冬", color: "#3B5BFF", tag: "住在时间之外", months: "12–2月" },
+  };
+  const sOrder = ["spring", "summer", "autumn", "winter"].sort((a, b) => sz.ratios[b] - sz.ratios[a]);
+  const l1 = Math.min(48.5, Math.max(36.9, 36.9 + ((sz.ratios[sOrder[0]] - 30) / 25) * 13.1));
+  const rSum = sz.ratios[sOrder[2]] + sz.ratios[sOrder[3]] || 1;
+  const l2 = l1 + (100 - l1) * Math.min(0.66, Math.max(0.42, sz.ratios[sOrder[2]] / rSum));
+  function szTxt(slot, k, pos) {
+    const m = S_META[k];
+    const align = (slot === "top" || slot === "bottomLeft") ? "left" : "right";
+    return `<div class="sz-txt ${align} s2-txt" style="${pos}">
+      <div class="sz-ch" style="color:${m.color}">${m.label}</div>
+      <div class="sz-pct s2-pct" data-target="${sz.ratios[k]}">0%</div>
+      <div class="sz-tag">${m.tag}</div>
+      <div class="sz-sub">${sz.counts[k]} 张 · ${m.months}</div>
+    </div>`;
+  }
+  // 确定性种子星点（禁 Math.random）
+  let dotsHtml = "";
+  let seed = 20261227;
+  const srand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  for (let i = 0; i < 28; i++) {
+    const left = (srand() * 94).toFixed(1);
+    const top = (srand() * 94).toFixed(1);
+    const size = (8 + srand() * 10).toFixed(0);
+    const col = i % 3 === 0 ? "#ffffff" : i % 3 === 1 ? "#f5c28e" : "#89e0be";
+    dotsHtml += `<div class="sz-dot s2-dot" style="left:${left}%;top:${top}%;width:${size}px;height:${size}px;background:${col};opacity:0.75"></div>`;
+  }
+  document.getElementById("s02").innerHTML = `<div class="inner">
+    <div class="page-head">
+      <div class="eyebrow">SEASON RATIO · 四季分布</div>
+      <div class="p-title s2-t">你的2026<br/><span class="hl">四季故事</span>时间线</div>
+      <div class="p-sub"><b>${S_META[sOrder[0]].label}天</b>是按下快门最多的季节（${sz.counts[sOrder[0]]} 张）</div>
+    </div>
+    <div class="sz-frame">
+      <div class="sz-blk s2-b" data-s="${sOrder[0]}" style="left:0;top:0;width:100%;height:${l1+0.3}%"></div>
+      <div class="sz-blk s2-b" data-s="${sOrder[1]}" style="left:0;top:${l1}%;width:50.3%;height:${100-l1}%"></div>
+      <div class="sz-blk s2-b" data-s="${sOrder[2]}" style="left:50%;top:${l1}%;width:50%;height:${l2-l1+0.3}%"></div>
+      <div class="sz-blk s2-b" data-s="${sOrder[3]}" style="left:50%;top:${l2}%;width:50%;height:${100-l2}%"></div>
+      ${dotsHtml}
+      <div class="sz-fig s2-fig" style="top:calc(${l1}% - 170px)">
+        <svg viewBox="0 0 180 180" width="100%" height="100%">
+          <circle cx="84" cy="96" r="52" fill="rgba(255,255,255,0.45)"/>
+          <path d="M90 88 C112 80,128 96,162 84 C146 98,126 104,102 96 Z" fill="rgba(255,255,255,.88)"/>
+          <circle cx="84" cy="64" r="13.5" fill="#fff"/>
+          <path d="M80 86 Q63 82 52 98 Q49 102 53 104 Q66 92 80 94 Z" fill="#fff"/>
+          <path d="M88 86 Q104 82 114 96 Q117 100 112 102 Q100 92 88 94 Z" fill="#fff"/>
+          <path d="M74 84 C74 79 94 79 94 84 L96 122 C96 126 72 126 72 122 Z" fill="#fff"/>
+          <path d="M76 121 L72 158 C72 162 81 162 81 158 L83 126 Z" fill="#fff"/>
+          <path d="M92 121 L96 158 C96 162 87 162 87 158 L85 126 Z" fill="#fff"/>
+        </svg>
+      </div>
+      ${szTxt("top", sOrder[0], `bottom:${100-l1+3.2}%`)}
+      ${szTxt("bottomLeft", sOrder[1], `bottom:5%`)}
+      ${szTxt("rightTop", sOrder[2], `bottom:${100-l2+4.8}%`)}
+      ${szTxt("rightBottom", sOrder[3], `bottom:4.2%`)}
+    </div>
+    ${footHtml(1)}
+  </div>`;
+
+  // S03 时段
+  const maxH = Math.max(...tm.hours_24) || 1;
+  const maxP = Math.max(...tm.periods_6.map(p => p.count)) || 1;
+  let dialLines = "";
+  for (let h = 0; h < 24; h++) {
+    const ang = (h / 24) * Math.PI * 2 - Math.PI / 2;
+    const v = tm.hours_24[h];
+    const len = v === 0 ? 6 : Math.max(10, (v / maxH) * 58);
+    const x1 = 180 + Math.cos(ang) * 98, y1 = 180 + Math.sin(ang) * 98;
+    const x2 = 180 + Math.cos(ang) * (98 + len), y2 = 180 + Math.sin(ang) * (98 + len);
+    const isPeak = h === tm.peak_hour;
+    const isAft = h >= 14 && h < 18;
+    const col = isPeak ? "#243FCC" : isAft ? "#3B5BFF" : v === 0 ? "#E3E8F6" : "#B6C4EE";
+    dialLines += `<line class="s3-tick" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${isPeak?12:isAft?9:7}" stroke-linecap="round" stroke-dasharray="${len+4}" stroke-dashoffset="${len+4}"/>`;
+    if (h % 3 === 0) {
+      const lx = 180 + Math.cos(ang) * 170, ly = 180 + Math.sin(ang) * 170 + 4;
+      dialLines += `<text x="${lx}" y="${ly}" text-anchor="middle" font-size="13" font-weight="${isAft?800:600}" fill="${isAft?'#3B5BFF':'#8F98AD'}">${String(h).padStart(2,"0")}</text>`;
+    }
+  }
+  const p6Rows = tm.periods_6.map(p => {
+    const pct = (p.count * 100 / tm.photos_dated).toFixed(1);
+    const w = (p.count / maxP) * 100;
+    return `<div class="p6-row ${p.key===topP.key?"top":""}">
+      <div class="p6-lbl">${p.key}</div>
+      <div class="p6-trk"><div class="p6-fill s3-bar" style="width:${w}%"></div></div>
+      <div class="p6-val">${pct}%</div>
+    </div>`;
+  }).join("");
+  document.getElementById("s03").innerHTML = `<div class="inner">
+    <div class="page-head">
+      <div class="eyebrow">FAVORITE TIME · 拍照时段</div>
+      <div class="p-title s3-t">你最爱的<br/><span class="hl">拍照时间</span></div>
+      <div class="p-sub"><b>${topP.key} ${topP.range.replace("–",":00–")}:00</b> 占全年拍照 <b>${(topP.count*100/tm.photos_dated).toFixed(1)}%</b></div>
+    </div>
+    <div class="card tm-card s3-card">
+      <div class="dial-wrap">
+        <svg viewBox="0 0 360 360">
+          <circle cx="180" cy="180" r="94" fill="#F4F6FD" stroke="#E4E9F7" stroke-width="1.5"/>
+          <circle cx="180" cy="180" r="154" fill="none" stroke="#EAEFF9" stroke-width="1"/>
+          ${dialLines}
+        </svg>
+        <div class="dial-center">
+          <div class="t1">峰值快门</div>
+          <div class="t2">${String(tm.peak_hour).padStart(2,"0")}:00</div>
+          <div class="t3">${tm.peak_hour_count} 张 · ${(tm.peak_hour_count*100/tm.photos_dated).toFixed(1)}%</div>
+        </div>
+      </div>
+    </div>
+    <div class="card p6-card s3-p6">${p6Rows}</div>
+    ${footHtml(2)}
+  </div>`;
+
+  // S04 年历
+  const startDt = new Date("2025-12-01T00:00:00");
+  let hmHtml = "";
+  for (let i = 0; i < 364; i++) {
+    const dt = new Date(startDt.getTime() + i * 86400000);
+    const key = dt.toISOString().slice(0, 10);
+    const c = cal.daily[key] || 0;
+    const lvl = c === 0 ? "" : c < 5 ? "hm-l1" : c < 15 ? "hm-l2" : c < 40 ? "hm-l3" : "hm-l4";
+    hmHtml += `<div class="hm-cell ${lvl} s4-cell"></div>`;
+  }
+  const maxM = Math.max(...cal.monthly.map(x => x.count)) || 1;
+  const mBars = cal.monthly.map(x => {
+    const hp = x.count === 0 ? 4 : Math.max(8, (x.count / maxM) * 100);
+    const isPeak = x.month === cal.peak_month.month;
+    return `<div class="m-col"><div class="m-bar ${isPeak?"peak":""} s4-bar" style="height:${hp}%"></div><span class="m-lbl">${x.month.slice(5)}</span></div>`;
+  }).join("");
+  document.getElementById("s04").innerHTML = `<div class="inner">
+    <div class="page-head">
+      <div class="eyebrow">CALENDAR · 陪伴年历</div>
+      <div class="p-title s4-t">365天里，你有<span class="hl">${ov.active_days}天</span><br/>戴着它记录世界</div>
+    </div>
+    <div class="cal-stats">
+      <div class="card cal-box s4-st"><div class="v">${cal.max_streak}</div><div class="k">最长连续(天)</div></div>
+      <div class="card cal-box s4-st"><div class="v">${cal.peak_month.month.slice(5)}月</div><div class="k">最高产月份</div></div>
+      <div class="card cal-box s4-st"><div class="v">${cal.top_5_days[0].count}</div><div class="k">单日最高(个)</div></div>
+    </div>
+    <div class="card hm-card">
+      <div class="hm-head"><span>年度拍摄热力图</span><span>${cal.streak_start.slice(5)} ~ ${cal.streak_end.slice(5)} 连拍 ${cal.max_streak} 天</span></div>
+      <div class="hm-grid">${hmHtml}</div>
+    </div>
+    <div class="card m-card">
+      <div class="hm-head" style="margin-bottom:0"><span>12 个月影像脉冲</span><span>峰值 ${cal.peak_month.month}（${cal.peak_month.count}）</span></div>
+      <div class="m-bars">${mBars}</div>
+    </div>
+    ${footHtml(3)}
+  </div>`;
+
+  // S05 深夜与节日
+  const festHtml = mo.festivals.map(f => `<div class="card fest-item s5-fest">
+    <div><div class="fn">${f.name}</div><div class="fd">${f.date}</div></div>
+    <div class="fc">${f.count} 个</div>
+  </div>`).join("");
+  document.getElementById("s05").innerHTML = `<div class="inner">
+    <div class="page-head">
+      <div class="eyebrow">MOMENTS · 深夜与节日</div>
+      <div class="p-title s5-t">当城市安静下来<br/>你仍按下<span class="hl">${mo.late_night_count}次</span>快门</div>
+    </div>
+    <div class="card night-hero s5-hero">
+      <div class="nh-top"><div class="nh-big" id="s5Num">0</div><div class="nh-label">次深夜记录（23:00–04:59）</div></div>
+      <div class="nh-row"><span>新年第 1 次快门</span><b class="num">${(mo.first_year_time || mo.first_2026_time || '').slice(5)}</b></div>
+      <div class="nh-row"><span>最贴近零点的瞬间</span><b class="num">${mo.earliest_midnight_time.slice(5)}</b></div>
+    </div>
+    <div class="fest-title">那些值得纪念的节假日</div>
+    <div class="fest-list">${festHtml}</div>
+    ${footHtml(4)}
+  </div>`;
+
+  // S06 色彩与硬件
+  const hueStrip = cl.hues.map(h => `<div class="hue-seg" style="width:${h.pct}%;background:${h.hex}"></div>`).join("");
+  const palChips = cl.palette.map(c => `<div class="pal-chip s6-chip" style="background:${c}"></div>`).join("");
+  document.getElementById("s06").innerHTML = `<div class="inner">
+    <div class="page-head">
+      <div class="eyebrow">SPECTRUM & OPTICS · 色彩与视角</div>
+      <div class="p-title s6-t">你的2026<br/><span class="hl">镜头色卡</span></div>
+      <div class="p-sub">抽样 <b>${cl.samples}</b> 张纯净眼镜照片提取的真实主色光谱</div>
+    </div>
+    <div class="card color-card s6-color">
+      <div class="hue-strip s6-strip">${hueStrip}</div>
+      <div class="hue-top">
+        <div class="hue-dot s6-dot" style="background:${cl.top_hue.hex}"></div>
+        <div>
+          <div style="font-size:44px;font-weight:800;color:var(--ink)">年度主色相 · ${cl.top_hue.name}</div>
+          <div style="font-size:30px;color:var(--muted);margin-top:6px">占比 ${cl.top_hue.pct}% · 与下午 15:00 暖光呼应</div>
+        </div>
+      </div>
+      <div class="pal-row">${palChips}</div>
+    </div>
+    <div class="hw-title">AI 眼镜专属「第一视角」彩蛋</div>
+    <div class="hw-grid">
+      <div class="card hw-box s6-hw"><div class="v">${hw.roll_count}</div><div class="k">横滚防抖 (_roll)</div></div>
+      <div class="card hw-box s6-hw"><div class="v">${hw.pitch_count}</div><div class="k">俯仰矫正 (_pitch)</div></div>
+      <div class="card hw-box s6-hw"><div class="v">${hw.max_burst_count}</div><div class="k">单分钟最高连拍</div></div>
+      <div class="card hw-box s6-hw"><div class="v">${hw.top_videos[0].mb} MB</div><div class="k">最大单条视频</div></div>
+    </div>
+    ${footHtml(5)}
+  </div>`;
+
+  // S07 终章海报（动态午后暖光主题色）
+  document.getElementById("s07").innerHTML = `<div class="inner">
+    <div class="page-head">
+      <div class="eyebrow" style="color:#E3623B">SUMMARY · 年度影像人格</div>
+      <div class="p-title s7-t">你的2026<br/><span class="hl" style="color:#E3623B">影像人格</span></div>
+    </div>
+    <div class="poster-card s7-poster">
+      <div class="p-badge">AI GLASSES · 2026</div>
+      <div class="p-name">午后暖光<br/>生活导演</div>
+      <div class="tags">
+        <div class="tag s7-tag">#${tm.peak_hour}点黄金快门</div>
+        <div class="tag s7-tag">#${cl.top_hue.name}色调控</div>
+        <div class="tag s7-tag">#${cal.peak_month.month.slice(5)}月爆拍狂人</div>
+        <div class="tag s7-tag">#第一视角记录者</div>
+      </div>
+    </div>
+    <div class="p-stats">
+      <div class="card ps s7-ps"><div class="v num">${ov.photos.toLocaleString()}</div><div class="k">年度定格照片</div></div>
+      <div class="card ps s7-ps"><div class="v num">${ov.videos.toLocaleString()}</div><div class="k">第一视角视频</div></div>
+      <div class="card ps s7-ps"><div class="v num">${ov.active_days} 天</div><div class="k">陪伴记录天数</div></div>
+      <div class="card ps s7-ps"><div class="v num">${ov.total_gb} GB</div><div class="k">累计影像体积</div></div>
+    </div>
+    <div class="p-quote s7-q">
+      你偏爱下午 <b>${topP.range.replace("–",":00–")}:00</b> 的柔和日光，用眼镜记下了 <b>${(ov.photos + ov.videos).toLocaleString()}</b> 个不可复制的第一视角瞬间。
+    </div>
+    ${footHtml(6, "#E3623B")}
+  </div>`;
+
+  // ---------- 主时间轴（32.2s = 3.0s 马赛克手写封面 + 29.2s 正片7幕） ----------
+  const tl = gsap.timeline({ paused: true });
+  const OFF = 3.0;
+
+  // S00: 0.0 -> 3.0s（复刻 video_2x3.mp4：静底马赛克图 + 黑字粗白描边手写逐笔写出）
+  tl.to("#s0Line1", { clipPath: "inset(0 0% 0 0)", duration: 1.15, ease: "power1.inOut" }, 0.15)
+    .to("#s0Line2", { clipPath: "inset(0 0% 0 0)", duration: 1.0, ease: "power1.inOut" }, 1.25);
+
+  // S01: 3.0 -> 6.75s
+  const s1Obj = { val: 0 };
+  tl.from(".s1-t", { y: 36, opacity: 0, duration: 0.52, ease: "power3.out" }, OFF + 0.08)
+    .from(".s1-sub", { x: 36, opacity: 0, duration: 0.45, ease: "power2.out" }, OFF + 0.35)
+    .from(".s1-hero", { scale: 0.92, opacity: 0, duration: 0.5, ease: "back.out(1.4)" }, OFF + 0.45)
+    .to(s1Obj, {
+      val: ov.photos + ov.videos,
+      duration: 1.15,
+      ease: "power2.out",
+      onUpdate: () => { document.getElementById("s1Count").textContent = Math.round(s1Obj.val).toLocaleString(); }
+    }, OFF + 0.5)
+    .from(".s1-c", { y: 30, opacity: 0, duration: 0.42, stagger: 0.08, ease: "power3.out" }, OFF + 0.85)
+    .from(".s1-note", { y: 18, opacity: 0, duration: 0.42, ease: "power2.out" }, OFF + 1.3);
+
+  // S02: 6.75 -> 10.95s
+  tl.from(".s2-t", { y: 30, opacity: 0, duration: 0.45, ease: "power3.out" }, OFF + 3.85)
+    .from(".s2-b", { scale: 1.1, opacity: 0, duration: 0.7, stagger: 0.1, ease: "power3.out" }, OFF + 3.98)
+    .from(".s2-txt", { y: 20, opacity: 0, duration: 0.45, stagger: 0.08, ease: "power2.out" }, OFF + 4.42)
+    .from(".s2-fig", { scale: 0.6, opacity: 0, duration: 0.58, ease: "back.out(1.7)" }, OFF + 4.65)
+    .to(".s2-dot", { x: 24, y: 42, duration: 3.6, ease: "none" }, OFF + 4.0);
+  document.querySelectorAll(".s2-pct").forEach((el, i) => {
+    const tgt = parseInt(el.dataset.target, 10);
+    const o = { v: 0 };
+    tl.to(o, {
+      v: tgt, duration: 0.9, ease: "power2.out",
+      onUpdate: () => { el.textContent = `${Math.round(o.v)}%`; }
+    }, OFF + 4.42 + i * 0.06);
+  });
+
+  // S03: 10.95 -> 15.55s
+  tl.from(".s3-t", { y: 30, opacity: 0, duration: 0.45, ease: "power3.out" }, OFF + 8.05)
+    .from(".s3-card", { scale: 0.94, opacity: 0, duration: 0.5, ease: "power3.out" }, OFF + 8.25)
+    .to(".s3-tick", { strokeDashoffset: 0, duration: 0.75, stagger: 0.032, ease: "power2.out" }, OFF + 8.45)
+    .from(".s3-p6", { y: 26, opacity: 0, duration: 0.42, ease: "power2.out" }, OFF + 9.1)
+    .from(".s3-bar", { scaleX: 0, duration: 0.7, stagger: 0.065, ease: "power3.out" }, OFF + 9.3);
+
+  // S04: 15.55 -> 19.70s
+  tl.from(".s4-t", { y: 30, opacity: 0, duration: 0.45, ease: "power3.out" }, OFF + 12.65)
+    .from(".s4-st", { y: 24, opacity: 0, duration: 0.38, stagger: 0.065, ease: "power3.out" }, OFF + 12.85)
+    .from(".s4-cell", { scale: 0, opacity: 0, duration: 0.28, stagger: { amount: 0.9, from: "start" }, ease: "power2.out" }, OFF + 13.05)
+    .from(".s4-bar", { scaleY: 0, duration: 0.62, stagger: 0.045, ease: "back.out(1.2)" }, OFF + 13.8);
+
+  // S05: 19.70 -> 23.45s
+  const s5Obj = { val: 0 };
+  tl.from(".s5-t", { y: 30, opacity: 0, duration: 0.45, ease: "power3.out" }, OFF + 16.8)
+    .from(".s5-hero", { y: 24, opacity: 0, duration: 0.45, ease: "power3.out" }, OFF + 16.95)
+    .to(s5Obj, {
+      val: mo.late_night_count, duration: 0.8, ease: "power2.out",
+      onUpdate: () => { document.getElementById("s5Num").textContent = Math.round(s5Obj.val); }
+    }, OFF + 17.08)
+    .from(".s5-fest", { x: -30, opacity: 0, duration: 0.4, stagger: 0.09, ease: "power3.out" }, OFF + 17.55);
+
+  // S06: 23.45 -> 27.60s
+  tl.from(".s6-t", { y: 30, opacity: 0, duration: 0.45, ease: "power3.out" }, OFF + 20.55)
+    .from(".s6-color", { y: 24, opacity: 0, duration: 0.42, ease: "power3.out" }, OFF + 20.75)
+    .from(".s6-strip", { scaleX: 0, duration: 0.78, ease: "power3.out" }, OFF + 20.92)
+    .from(".s6-dot", { scale: 0, duration: 0.45, ease: "back.out(1.8)" }, OFF + 21.35)
+    .from(".s6-chip", { scaleY: 0, opacity: 0, duration: 0.34, stagger: 0.04, ease: "power2.out" }, OFF + 21.48)
+    .from(".s6-hw", { y: 22, opacity: 0, duration: 0.38, stagger: 0.075, ease: "power3.out" }, OFF + 21.9);
+
+  // S07: 27.60 -> 32.20s（午后暖光主题海报收官）
+  tl.from(".s7-t", { y: 30, opacity: 0, duration: 0.45, ease: "power3.out" }, OFF + 24.7)
+    .from(".s7-poster", { scale: 0.88, opacity: 0, duration: 0.62, ease: "back.out(1.5)" }, OFF + 24.88)
+    .from(".s7-tag", { scale: 0.5, opacity: 0, duration: 0.34, stagger: 0.08, ease: "back.out(1.8)" }, OFF + 25.45)
+    .from(".s7-ps", { y: 24, opacity: 0, duration: 0.38, stagger: 0.075, ease: "power3.out" }, OFF + 25.9)
+    .from(".s7-q", { y: 18, opacity: 0, duration: 0.4, ease: "power2.out" }, OFF + 25.2);
+
+  // 注册时间轴供 HyperFrames seek
+  window.__timelines = window.__timelines || {};
+  window.__timelines["quark-annual-9x16"] = tl;
+})();
+</script>
+</body>
+</html>

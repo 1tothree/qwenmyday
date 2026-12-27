@@ -1,8 +1,11 @@
 ![我的一天 · 照片快剪技能](assets/banner-sticker.png)
 
-# 我的一天 · 照片快剪技能
+# 我的一天 · AI 眼镜年度影像技能（v2.0 双模式）
 
-把散落在相册里的照片，剪成一条有叙事感的竖屏短片。
+现已支持两条独立管线，按需选用：
+
+- **模式 A · 照片快剪（原版 `my-day`）**：从相册挑高分照片，按一天时间轴（06:00–24:00）用 Node.js + FFmpeg 剪成 `1080×1620`（2:3）竖屏混剪短片。
+- **模式 B · 年度数据报告（新版 `annual-report`）**：全量统计纯本地眼镜照片/视频，一键生成**统一主题色 7 页离线 H5** 与 **`1080×1920`（9:16）HyperFrames 动效数据视频**（含手写描边封面片头、动态人格色与 BGM RMS 断句渐弱对齐）。详见 [annual-report/README.md](annual-report/README.md)。
 
 默认主题「我的一天」按**一天内的照片拍摄时间轴**成片：覆盖 06:00–24:00，以选中照片里最早的时间点开头，0 点前后的素材固定在片尾收尾，左上角只保留该照片的整点时间戳。素材时间范围按连续 12 个月（可跨年）圈定，成片叙事仍按一天展开。同时支持**自定义视频风格**（风景、运动、美食、旅行等），按风格完成「照片 → 视频」的快剪。
 
@@ -65,11 +68,16 @@ node scripts/main.js run --src-quark "<夸克照片目录>" --start 2025-12-11 -
 
 ```
 queen-my-day/
-├── SKILL.md            # 技能定义与交互流程
-├── MANUAL.md           # 详细使用手册
-├── scripts/            # 扫描、选片、渲染、夸克、时间戳、音效
-├── references/         # 参数参考与故障排查
-└── assets/             # 横幅、水印与内置音效
+├── SKILL.md            # 双模式技能定义与交互流程（v2.0）
+├── MANUAL.md           # 模式 A 详细使用手册
+├── scripts/            # 模式 A：扫描、选片、渲染、夸克、时间戳、音效
+├── references/         # 模式 A：参数参考与故障排查
+├── assets/             # 模式 A：横幅、水印与内置音效
+└── annual-report/      # 模式 B：9:16 数据报告视频 + 7 页离线 H5（Python + HyperFrames + FFmpeg）
+    ├── README.md
+    ├── config.example.json
+    ├── scripts/        # build_report_data.py / trim_bgm_fade.py / build_annual_html.py
+    └── templates/hyperframes/  # 脱敏模板与占位数据（不含个人字体/照片/BGM）
 ```
 
 ## 安全与隐私约束
