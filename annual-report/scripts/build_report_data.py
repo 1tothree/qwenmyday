@@ -69,7 +69,7 @@ RE_FMT_COMPACT = re.compile(
 )
 # 3) Minute-precision: YYYY_MM_DD_HH_MM_IMG_xxxx
 RE_FMT2 = re.compile(r"(?<!\d)(20\d{2})[-_](0[1-9]|1[0-2])[-_](0[1-9]|[12]\d|3[01])[-_ ]([01]\d|2[0-3])[-_]([0-5]\d)(?!\d)")
-# 4) 13-digit Unix millisecond timestamp (2017-2033): Huawei/Android saved images e.g. 1693440480648.png.jpg
+# 4) 13-digit Unix millisecond timestamp (2017-2033): Android/WeChat saved images e.g. 1700000000000.jpg
 RE_UNIX_MS = re.compile(r"(?<!\d)(1[5-9]\d{11}|20\d{11})(?!\d)")
 RE_DUP_PAREN = re.compile(r"\s*\(\d+\)")
 
