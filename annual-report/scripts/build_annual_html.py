@@ -485,10 +485,11 @@ TEMPLATE = r"""<!DOCTYPE html>
   }
   .persona-name {
     margin-top: 4.4cqi;
-    font-size: 12.6cqi;
-    line-height: 1.1;
+    font-size: 7.2cqi;
+    line-height: 1.16;
     font-weight: 900;
     letter-spacing: -0.02em;
+    white-space: nowrap;
   }
   .tags-wrap { display: flex; flex-wrap: wrap; gap: 2.2cqi; margin-top: 5cqi; }
   .tag-chip {
@@ -859,7 +860,7 @@ slidesRoot.appendChild(el(`
 // ---------- P07 拍照人格终章海报（按时段/色相动态切换主题色） ----------
 const PERSONA_THEMES = {
   "下午": {
-    name: "午后暖光<br/>生活导演",
+    name: "午后暖光｜ ENFP快乐导演",
     bg: "linear-gradient(145deg, #FF9A44 0%, #F26E46 54%, #DC4F5A 100%)",
     accent: "#E3623B",
     shadow: "rgba(242,110,70,0.34)"
