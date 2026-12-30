@@ -455,7 +455,68 @@ def enhance_image(img, mode, target_hue):
     return Image.fromarray((np.clip(out, 0.0, 1.0) * 255.0).round().astype(np.uint8), "RGB")
 
 
-def render_collage(cells, rows, cols, size, gap, hue, enhance_mode, out_path, quality):
+CONTINUOUS_STOPS_T = np.array([0.00, 0.28, 0.52, 0.76, 1.00], dtype=np.float32)
+CONTINUOUS_STOPS_RGB = np.array([
+    [0.14, 0.28, 0.66],  # Deep twilight blue
+    [0.20, 0.66, 0.78],  # Cerulean teal
+    [0.72, 0.80, 0.36],  # Soft luminous sage-gold
+    [0.96, 0.56, 0.22],  # Sunset amber-orange
+    [0.86, 0.22, 0.26],  # Warm crimson red
+], dtype=np.float32)
+CONTINUOUS_STOPS_H = np.array([224.0, 192.0, 82.0, 28.0, 3.0], dtype=np.float32)
+
+
+def interp_continuous_gradient(t_map):
+    t = np.clip(t_map, 0.0, 1.0)
+    rgb = np.zeros(t.shape + (3,), dtype=np.float32)
+    h0 = np.zeros_like(t)
+    for k in range(len(CONTINUOUS_STOPS_T) - 1):
+        t0, t1 = CONTINUOUS_STOPS_T[k], CONTINUOUS_STOPS_T[k + 1]
+        mask = (t >= t0) & (t <= t1 if k == len(CONTINUOUS_STOPS_T) - 2 else t < t1)
+        if not np.any(mask):
+            continue
+        u = (t[mask] - t0) / (t1 - t0)
+        u = u * u * (3.0 - 2.0 * u)
+        for c in range(3):
+            rgb[..., c][mask] = CONTINUOUS_STOPS_RGB[k, c] * (1.0 - u) + CONTINUOUS_STOPS_RGB[k + 1, c] * u
+        h0[mask] = (CONTINUOUS_STOPS_H[k] * (1.0 - u) + CONTINUOUS_STOPS_H[k + 1] * u) % 360.0
+    return rgb, h0
+
+
+def apply_continuous_grade(im, gx0, gy0, cw, ch, full_size):
+    """V5 pixel-level diagonal continuous gradient across the full 3x3 canvas."""
+    arr = np.asarray(im, dtype=np.float32) / 255.0
+    arr = np.clip(arr + ((1.0 - arr) ** 2.2) * 0.075, 0.0, 1.0)
+    arr = np.clip(0.5 + (arr - 0.5) * 1.06, 0.0, 1.0)
+
+    xs = (np.arange(cw, dtype=np.float32) + gx0) / float(full_size)
+    ys = (np.arange(ch, dtype=np.float32) + gy0) / float(full_size)
+    t_map = np.clip(0.50 * xs[None, :] + 0.50 * ys[:, None], 0.0, 1.0)
+    tint_rgb, h0_map = interp_continuous_gradient(t_map)
+
+    hsv = np.asarray(Image.fromarray((arr * 255.0 + 0.5).astype(np.uint8), "RGB").convert("HSV"), dtype=np.float32)
+    h = hsv[..., 0] * (360.0 / 255.0)
+    s = hsv[..., 1] / 255.0
+    v = hsv[..., 2] / 255.0
+    diff = ((h0_map - h + 540.0) % 360.0) - 180.0
+    affinity = np.exp(-((np.abs(diff) / 48.0) ** 2))
+    pull_w = 0.40 * affinity * np.clip(s * 2.0, 0.0, 1.0)
+    h_new = (h + diff * pull_w) % 360.0
+    s_target = np.clip(s * (1.0 + 0.40 * (1.0 - 0.45 * s)), 0.0, 0.92)
+    s_new = affinity * s_target + (1.0 - affinity) * (s * 0.42)
+    v_new = np.clip(v + affinity * 0.03 * (1.0 - v), 0.0, 1.0)
+
+    graded = hsv_to_rgb_np(h_new, s_new, v_new)
+    lum = 0.299 * graded[..., 0] + 0.587 * graded[..., 1] + 0.114 * graded[..., 2]
+    mid_mask = np.sin(np.pi * np.clip(lum, 0.0, 1.0))[..., None]
+    veil_w = 0.27 * mid_mask
+    blended = np.clip(graded * 0.52 + tint_rgb * 0.68, 0.0, 1.0)
+    out = np.clip(graded * (1.0 - veil_w) + blended * veil_w, 0.0, 1.0)
+    return Image.fromarray((out * 255.0 + 0.5).astype(np.uint8), "RGB")
+
+
+def render_collage(cells, rows, cols, size, gap, hue, enhance_mode, out_path, quality,
+                   mode="tile", tile_index=0):
     canvas = Image.new("RGB", (size, size), (255, 255, 255))
     avail_w = size - gap * (cols - 1)
     avail_h = size - gap * (rows - 1)
@@ -471,6 +532,10 @@ def render_collage(cells, rows, cols, size, gap, hue, enhance_mode, out_path, qu
     xs[-1] = size - widths[-1]
     ys[-1] = size - heights[-1]
 
+    tr, tc = divmod(tile_index, 3)
+    tile_gx0, tile_gy0 = tc * size, tr * size
+    full_size = size * 3
+
     for idx, cell in enumerate(cells[:rows * cols]):
         r, c = divmod(idx, cols)
         tw, th = widths[c], heights[r]
@@ -479,7 +544,10 @@ def render_collage(cells, rows, cols, size, gap, hue, enhance_mode, out_path, qu
         best_box = max(sliding_window_box(img.width, img.height, tw, th),
                        key=lambda b: score_crop(img, b, hue))
         cropped = img.crop(best_box[:4]).resize((tw, th), Image.Resampling.LANCZOS)
-        cropped = enhance_image(cropped, enhance_mode, hue)
+        if mode == "continuous" and enhance_mode != "none":
+            cropped = apply_continuous_grade(cropped, tile_gx0 + xs[c], tile_gy0 + ys[r], tw, th, full_size)
+        else:
+            cropped = enhance_image(cropped, enhance_mode, hue)
         canvas.paste(cropped, (xs[c], ys[r]))
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -493,10 +561,10 @@ def cmd_render(args):
     out_dir.mkdir(parents=True, exist_ok=True)
     rows, cols = selection["rows"], selection["cols"]
     rendered = []
-    for block in selection["collages"]:
+    for t_idx, block in enumerate(selection["collages"]):
         out_path = out_dir / f"{block['id']}.jpg"
         render_collage(block["cells"], rows, cols, args.size, args.gap, block["hue"],
-                       args.enhance, out_path, args.quality)
+                       args.enhance, out_path, args.quality, mode=args.mode, tile_index=t_idx)
         rendered.append(out_path)
 
     preview_arg = Path(args.preview)
@@ -533,7 +601,7 @@ def run_pipeline(args):
     cmd_select(select_args)
     render_args = argparse.Namespace(selection=str(selection_path), out_dir=str(out_dir),
                                      size=args.size, gap=args.gap, enhance=args.enhance,
-                                     preview="preview_9grid.jpg", quality=95)
+                                     mode=args.mode, preview="preview_9grid.jpg", quality=95)
     cmd_render(render_args)
 
 
@@ -564,6 +632,8 @@ def build_parser():
     p.add_argument("--size", type=int, default=1800)
     p.add_argument("--gap", type=int, default=1)
     p.add_argument("--enhance", choices=["none", "gentle", "stylized"], default="stylized")
+    p.add_argument("--mode", choices=["tile", "continuous"], default="tile",
+                   help="tile: 9 discrete hue blocks (V4); continuous: seamless diagonal canvas gradient (V5)")
     p.add_argument("--preview", default="preview_9grid.jpg")
     p.add_argument("--quality", type=int, default=95)
     p.set_defaults(func=cmd_render)
@@ -577,6 +647,8 @@ def build_parser():
     p.add_argument("--size", type=int, default=1800)
     p.add_argument("--gap", type=int, default=1)
     p.add_argument("--enhance", choices=["none", "gentle", "stylized"], default="stylized")
+    p.add_argument("--mode", choices=["tile", "continuous"], default="tile",
+                   help="tile: 9 discrete hue blocks (V4); continuous: seamless diagonal canvas gradient (V5)")
     p.add_argument("--blacklist", default=None)
     p.set_defaults(func=run_pipeline)
     return parser

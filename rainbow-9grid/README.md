@@ -38,12 +38,15 @@ python rainbow_9grid.py render --selection ./work/selection.json --out-dir ./out
 
 # 4. One-step pipeline: analyze -> select -> render
 python rainbow_9grid.py run --input ./photos --out-dir ./output --grid auto --size 1800 --enhance stylized
+# 5. Seamless full-canvas diagonal gradient (V5 continuous mode)
+python rainbow_9grid.py run --input ./photos --out-dir ./output --grid auto --size 1800 --enhance stylized --mode continuous
 ```
 
 Optional flags:
 - `--year YYYY`: keep photos from a specific year (`analyze` / `run`).
 - `--blacklist FILE`: text file with paths or substrings to exclude (`select` / `run`).
 - `--grid auto|2x2|3x3|3x4|4x4`: cells per collage; `auto` picks `4x4` (≥180 photos), `3x4` (≥120), `3x3` (≥81), otherwise `2x2`.
+- `--mode tile|continuous`: `tile` (default) uses 9 discrete hue blocks (V4); `continuous` applies a seamless diagonal pixel-level gradient across the full 3×3 canvas (V5).
 
 ## Enhancement Modes / 调色模式
 

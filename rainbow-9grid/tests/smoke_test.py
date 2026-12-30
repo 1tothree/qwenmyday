@@ -63,13 +63,14 @@ def main():
             color = ANCHOR_RGB[i % 9]
             make_photo(photos / f"photo_{i:03d}.jpg", color, dt, idx=i)
 
-        cmd = [sys.executable, str(SCRIPT), "run", "--input", str(photos),
-               "--out-dir", str(out_dir), "--size", "1800"]
-        subprocess.run(cmd, check=True, cwd=ROOT)
-
-        for idx in range(1, 10):
-            assert_jpeg(out_dir / f"{idx:02d}.jpg")
-        assert_jpeg(out_dir / "preview_9grid.jpg")
+        for mode in ("tile", "continuous"):
+            mode_dir = out_dir / mode
+            cmd = [sys.executable, str(SCRIPT), "run", "--input", str(photos),
+                   "--out-dir", str(mode_dir), "--size", "1800", "--mode", mode]
+            subprocess.run(cmd, check=True, cwd=ROOT)
+            for idx in range(1, 10):
+                assert_jpeg(mode_dir / f"{idx:02d}.jpg")
+            assert_jpeg(mode_dir / "preview_9grid.jpg")
 
     print("Smoke test passed: 01.jpg-09.jpg and preview_9grid.jpg are 1800x1800 with no EXIF.")
 
