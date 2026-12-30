@@ -17,6 +17,7 @@ metadata:
 | --- | --- | --- | --- | --- |
 | **模式 A（原版 `my-day`）** | 高分照片单日时间轴快剪 | Node.js + FFmpeg | `1080×1620`（2:3）30s 混剪视频 | `scripts/main.js`（下文完整流程） |
 | **模式 B（新版 `annual-report`）** | 全量数据统计 + 图表动效年度报告 | Python + HyperFrames `0.10.75` + FFmpeg | 7 页离线 H5 + `1080×1920`（9:16）动效视频 | [annual-report/README.md](annual-report/README.md) |
+| **模式 C（新版 `rainbow-9grid`）** | 全年照片七彩渐变朋友圈九宫格 | Python + Pillow + NumPy | `01.jpg`–`09.jpg`（`1800×1800`，`exif=0`）+ 总览图 | [rainbow-9grid/README.md](rainbow-9grid/README.md) |
 
 > **模式 B 硬约束**：① 统计仅扫纯本地眼镜目录（跳过 `.trashed-*` 与 `(1)` 重复副本，不删改原文件）；② FFmpeg 缺失时先问用户路径，**禁盲扫全盘**；③ HyperFrames 固定 `npx --yes hyperframes@0.10.75`；④ 公开仓不放个人统计数据、私人手写字体、个人封面或版权 BGM；⑤ 大改渲染必递增文件名版本号防缓存混淆，批量帧核验委托轻量视觉子代理返回纯文本。
 

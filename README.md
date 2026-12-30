@@ -2,10 +2,11 @@
 
 # 我的一天 · 全设备年度影像技能（v2.1 · 手机 / 相机 / AI 眼镜通用）
 
-现已支持两条独立管线，按需选用：
+现已支持三条独立管线，按需选用：
 
 - **模式 A · 照片快剪（原版 `my-day`）**：从相册挑高分照片，按一天时间轴（06:00–24:00）用 Node.js + FFmpeg 剪成 `1080×1620`（2:3）竖屏混剪短片。
-- **模式 B · 年度数据报告（新版 `annual-report`）**：全量统计纯本地**任意设备**（手机 / 相机 / AI 眼镜）照片与视频，三级时间解析（EXIF → 文件名 → mtime），一键生成**统一主题色 7 页离线 H5** 与 **`9:16` / `2:3` HyperFrames 动效数据视频**（含手写描边封面片头、动态人格色与 BGM 断句渐弱对齐）。详见 [annual-report/README.md](annual-report/README.md)。
+- **模式 B · 年度数据报告（`annual-report`）**：全量统计纯本地**任意设备**（手机 / 相机 / AI 眼镜）照片与视频，三级时间解析（EXIF → 文件名 → mtime），一键生成**统一主题色 7 页离线 H5** 与 **`9:16` / `2:3` HyperFrames 动效数据视频**（含手写描边封面片头、动态人格色与 BGM 断句渐弱对齐）。详见 [annual-report/README.md](annual-report/README.md)。
+- **模式 C · 七彩渐变九宫格（新版 `rainbow-9grid`）**：自动扫描全年照片去重过滤，按「左上深蓝 → 浅蓝 → 青绿 → 蓝绿 → 黄绿 → 金黄 → 暖黄 → 橙色 → 右下暖红」排布，支持护主体滑窗裁切、三档调色（含 V4 **HSL 分色提纯**）、`1px` 极细白线无外框 `1800×1800` 出图，自动剥离全部 EXIF 隐私元数据。详见 [rainbow-9grid/README.md](rainbow-9grid/README.md)。
 
 默认主题「我的一天」按**一天内的照片拍摄时间轴**成片：覆盖 06:00–24:00，以选中照片里最早的时间点开头，0 点前后的素材固定在片尾收尾，左上角只保留该照片的整点时间戳。素材时间范围按连续 12 个月（可跨年）圈定，成片叙事仍按一天展开。同时支持**自定义视频风格**（风景、运动、美食、旅行等），按风格完成「照片 → 视频」的快剪。
 
@@ -81,6 +82,11 @@ queen-my-day/
     └── templates/
         ├── hyperframes/      # 9:16 (1080×1920) 脱敏模板与占位数据
         └── hyperframes-2x3/  # 2:3  (1080×1620) 脱敏模板（社媒遮挡最少）
+└── rainbow-9grid/      # 模式 C：七彩渐变朋友圈九宫格（Python + Pillow + NumPy，exif=0）
+    ├── README.md       # CLI 用法与三档调色说明
+    ├── requirements.txt
+    ├── rainbow_9grid.py
+    └── tests/smoke_test.py
 ```
 
 ## 安全与隐私约束
@@ -95,6 +101,7 @@ queen-my-day/
 
 - [详细使用手册（模式 A · 快剪）](MANUAL.md)
 - [年度报告模式文档（模式 B · H5 与 9:16 / 2:3 视频）](annual-report/README.md)
+- [七彩渐变九宫格文档（模式 C · 朋友圈九宫格）](rainbow-9grid/README.md)
 - [技能定义](SKILL.md)
 - [参数参考](references/usage.md)
 - [故障排查](references/troubleshooting.md)
